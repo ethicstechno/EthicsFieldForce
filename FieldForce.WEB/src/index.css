@@ -1,0 +1,72 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  font-family: 'Inter', sans-serif;
+}
+
+body {
+  background: linear-gradient(166.24deg, #E8F0EF 0.28%, #DFDFED 99.72%);
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+html.dark body {
+  background: #060a12 !important;
+}
+
+.auth-input:focus {
+  outline: none;
+  border-color: #003988 !important;
+  box-shadow: 0 0 0 3px rgba(0, 57, 136, 0.16);
+}
+
+::-webkit-scrollbar-track {
+  border-radius: 5px;
+  background-color: #F5F5F5;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+  background-color: #F5F5F5;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background-color: #d8d8d8;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background-color: #0f172a;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: #334155;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.22s ease-out forwards;
+}

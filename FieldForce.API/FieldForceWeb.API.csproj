@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNet.WebApi.Core" Version="5.3.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="6.0.13" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="8.0.0" />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.2.1" />
+    <PackageReference Include="Microsoft.OpenApi" Version="1.6.22" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.1.0" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="6.0.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FieldForce.BLL\FieldForceWeb.BLL.csproj" />
+    <ProjectReference Include="..\FieldForce.Helper\FieldForceWeb.Helper.csproj" />
+    <ProjectReference Include="..\FieldForce.Model\FieldForceWeb.Model.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>External DLL\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="wwwroot\Content\" />
+    <Folder Include="wwwroot\CrystalExportReportPath\" />
+    <Folder Include="wwwroot\ExpenseDocumentPath\" />
+    <Folder Include="wwwroot\ExpenseDocuments\" />
+    <Folder Include="wwwroot\InquiryFilePath\" />
+    <Folder Include="wwwroot\Content\" />
+    <Folder Include="wwwroot\ExpenseDocumentPath\" />
+    <Folder Include="wwwroot\LeadCatalogue\" />
+    <Folder Include="wwwroot\MediaLibraryFilePath\" />
+    <Folder Include="wwwroot\ExpenseDocumentPath\" />
+    <Folder Include="wwwroot\MediaLibraryFilePath\" />
+    <Folder Include="wwwroot\VisitDocumentPath\" />
+    <Folder Include="wwwroot\UserPhotoPath\" />
+    <Folder Include="wwwroot\TripMeterReadingPhotoPath\" />
+    <Folder Include="wwwroot\TripMeterReadingPhotoFiles\" />
+    <Folder Include="wwwroot\VisitDocumentPath\" />
+    <Folder Include="wwwroot\UserPhotoPath\" />
+    <Folder Include="wwwroot\TripMeterReadingPhotoPath\" />
+    <Folder Include="wwwroot\TripMeterReadingPhotoFiles\" />
+    <Folder Include="wwwroot\TripMeterReadingPhotoFiles\" />
+    <Folder Include="wwwroot\TripMeterReadingPhotoPath\" />
+    <Folder Include="wwwroot\UserPhotoPath\" />
+    <Folder Include="wwwroot\VisitDocumentPath\" />
+    <Folder Include="wwwroot\VisitDocuments\" />
+    <Folder Include="wwwroot\UserPhotos\" />
+    <Folder Include="wwwroot\OrderFilePath\" />
+  </ItemGroup>
+
+</Project>

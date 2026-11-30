@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <Name>FieldForceDatabase</Name>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectVersion>4.1</ProjectVersion>
+    <ProjectGuid>{6dd40c4a-1b0c-46f1-9dab-1c5e4ff59b59}</ProjectGuid>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql160DatabaseSchemaProvider</DSP>
+    <OutputType>Database</OutputType>
+    <RootPath>
+    </RootPath>
+    <RootNamespace>FieldForceDatabase</RootNamespace>
+    <AssemblyName>FieldForceDatabase</AssemblyName>
+    <ModelCollation>1033, CI</ModelCollation>
+    <DefaultFileStructure>BySchemaAndSchemaType</DefaultFileStructure>
+    <DeployToDatabase>True</DeployToDatabase>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <TargetLanguage>CS</TargetLanguage>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <SqlServerVerification>False</SqlServerVerification>
+    <IncludeCompositeObjects>True</IncludeCompositeObjects>
+    <TargetDatabaseSet>True</TargetDatabaseSet>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <OutputPath>bin\Release\</OutputPath>
+    <BuildScriptName>$(MSBuildProjectName).sql</BuildScriptName>
+    <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <DefineDebug>false</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <OutputPath>bin\Debug\</OutputPath>
+    <BuildScriptName>$(MSBuildProjectName).sql</BuildScriptName>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <DefineDebug>true</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup>
+    <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">11.0</VisualStudioVersion>
+    <!-- Default to the v11.0 targets path if the targets file for the current VS version is not found -->
+    <SSDTExists Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets')">True</SSDTExists>
+    <VisualStudioVersion Condition="'$(SSDTExists)' == ''">11.0</VisualStudioVersion>
+  </PropertyGroup>
+  <Import Condition="'$(SQLDBExtensionsRefPath)' != ''" Project="$(SQLDBExtensionsRefPath)\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+  <Import Condition="'$(SQLDBExtensionsRefPath)' == ''" Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+  <ItemGroup>
+    <Folder Include="Properties" />
+    <Folder Include="StoreProcedure" />
+    <Folder Include="Table" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Table\dbo.AppSettings.sql" />
+    <None Include="Table\dbo.ProspectCompanies.sql" />
+    <None Include="Table\dbo.tblAccountMaster.sql" />
+    <None Include="Table\dbo.tblCategoryMaster.sql" />
+    <None Include="Table\dbo.tblCityCategoryMaster.sql" />
+    <None Include="Table\dbo.tblCityMaster.sql" />
+    <None Include="Table\dbo.tblControlModeMaster.sql" />
+    <None Include="Table\dbo.tblCountryMaster.sql" />
+    <None Include="Table\dbo.tblDepartmentMaster.sql" />
+    <None Include="Table\dbo.tblDesignationMaster.sql" />
+    <None Include="Table\dbo.tblDynamicPageMaster.sql" />
+    <None Include="Table\dbo.tblExpense.sql" />
+    <None Include="Table\dbo.tblExpenseStatusMaster.sql" />
+    <None Include="Table\dbo.tblExpenseTypeMaster.sql" />
+    <None Include="Table\dbo.tblFeedbackMaster.sql" />
+    <None Include="Table\dbo.tblGenderMaster.sql" />
+    <None Include="Table\dbo.tblLeaveApplication.sql" />
+    <None Include="Table\dbo.tblPaymentModeMaster.sql" />
+    <None Include="Table\dbo.tblPrefixMaster.sql" />
+    <None Include="Table\dbo.tblReportDropDownValue.sql" />
+    <None Include="Table\dbo.tblReportSetup.sql" />
+    <None Include="Table\dbo.tblStateMaster.sql" />
+    <None Include="Table\dbo.tblTourPlan.sql" />
+    <None Include="Table\dbo.tblTripMaster.sql" />
+    <None Include="Table\dbo.tblUserAttendance.sql" />
+    <None Include="Table\dbo.tblUserAttendanceLocation.sql" />
+    <None Include="Table\dbo.tblUserAttendanceLocationErrorLog.sql" />
+    <None Include="Table\dbo.tblUserCategoryGradeDetail.sql" />
+    <None Include="Table\dbo.tblUserCategoryGrades.sql" />
+    <None Include="Table\dbo.tblUserLoginHistory.sql" />
+    <None Include="Table\dbo.tblUserReportSetup.sql" />
+    <None Include="Table\dbo.tblUsers.sql" />
+    <None Include="Table\dbo.tblUserTripLocation.sql" />
+    <None Include="Table\dbo.tblUserTripLocationErrorLog.sql" />
+    <None Include="Table\dbo.tblVehicleTypeMaster.sql" />
+    <None Include="Table\dbo.tblVisit.sql" />
+    <None Include="Table\dbo.tblZoneMaster.sql" />
+    <None Include="Table\dbo.UserRoles.sql" />
+    <None Include="StoreProcedure\dbo.ETSSP_AutoPunchOutAndTripEndOnDayEnd.sql" />
+    <None Include="StoreProcedure\dbo.ETSSP_GetBottomToTopHierarchyWiseUserList.sql" />
+    <None Include="StoreProcedure\dbo.ETSSP_GetTopToBottomHierarchyWiseUserList.sql" />
+    <None Include="StoreProcedure\dbo.spAccountMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spAccountMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spAccountMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spAccountMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spAccountMasterCategory_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spAccountMasterReport.sql" />
+    <None Include="StoreProcedure\dbo.spAppSettings_Add.sql" />
+    <None Include="StoreProcedure\dbo.spAppSettings_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spAppSettings_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spAppSettings_Update.sql" />
+    <None Include="StoreProcedure\dbo.spAttendanceReport.sql" />
+    <None Include="StoreProcedure\dbo.spAttendenceClockIn_Add.sql" />
+    <None Include="StoreProcedure\dbo.spAttendenceClockOut_Add.sql" />
+    <None Include="StoreProcedure\dbo.spCityCategoryMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spCityCategoryMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spCityCategoryMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spCityCategoryMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spCityMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spCityMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spCityMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spCityMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spCityStateCountry_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spControlModeMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spControlModeMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spControlModeMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spControlModeMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spCountryMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spCountryMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spCountryMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spCountryMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spDepartmentMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spDepartmentMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spDepartmentMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spDepartmentMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spDesignationMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spDesignationMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spDesignationMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spDesignationMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spDynamicPageMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spDynamicPageMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spDynamicPageMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spDynamicPageMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spEmployeeCategoryGrade_Add.sql" />
+    <None Include="StoreProcedure\dbo.spEmployeeCategoryGrade_GetItemToAssign.sql" />
+    <None Include="StoreProcedure\dbo.spEmployeeCategoryGrade_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spEmployeeCategoryGrade_Update.sql" />
+    <None Include="StoreProcedure\dbo.spEmployeeCategoryGradeDetail_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spEmployeeCategoryGradeDetail_Update.sql" />
+    <None Include="StoreProcedure\dbo.spERP_AccountMasterDataTransfer.sql" />
+    <None Include="StoreProcedure\dbo.spERP_OutstandingDataTransfer.sql" />
+    <None Include="StoreProcedure\dbo.spERP_StockDataTransfer.sql" />
+    <None Include="StoreProcedure\dbo.spExpense_Add.sql" />
+    <None Include="StoreProcedure\dbo.spExpense_ApproveByAuthorizeUser.sql" />
+    <None Include="StoreProcedure\dbo.spExpense_AppUpdate.sql" />
+    <None Include="StoreProcedure\dbo.spExpense_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spExpense_GetApproveRejectedList.sql" />
+    <None Include="StoreProcedure\dbo.spExpense_GetPendingList.sql" />
+    <None Include="StoreProcedure\dbo.spExpense_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spExpense_RejectByAuthorizeUser.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseReport.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseReport_Old.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseStatusMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseStatusMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseStatusMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseStatusMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseTypeMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseTypeMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseTypeMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spExpenseTypeMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spFeedbackMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spFeedbackMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spFeedbackMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spFeedbackMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spFieldForce_Dashboard.sql" />
+    <None Include="StoreProcedure\dbo.spGenderMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spGenderMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spGenderMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spGenderMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spLeaveApplication_AddUpdate.sql" />
+    <None Include="StoreProcedure\dbo.spLeaveApplication_Approval.sql" />
+    <None Include="StoreProcedure\dbo.spLeaveApplication_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spLeaveApplication_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spLeaveApprovalPendingGet.sql" />
+    <None Include="StoreProcedure\dbo.spLeaveReport.sql" />
+    <None Include="StoreProcedure\dbo.spLeaveType_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spMaritalStatusMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spMaritalStatusMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spMaritalStatusMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spPaymentModeMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spPaymentModeMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spPaymentModeMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spPaymentModeMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spPrefixMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spPrefixMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spPrefixMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spPrefixMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spReport_AvailableStock.sql" />
+    <None Include="StoreProcedure\dbo.spReport_DesignWiseStock.sql" />
+    <None Include="StoreProcedure\dbo.spReport_Outstanding.sql" />
+    <None Include="StoreProcedure\dbo.spReportDropDownValue.sql" />
+    <None Include="StoreProcedure\dbo.spRoleMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spRoleMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spRoleMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spRoleMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spSetAutoPunchOutandTripEnd.sql" />
+    <None Include="StoreProcedure\dbo.spStateMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spStateMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spStateMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spStateMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spStateZoneMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spStateZoneMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spStateZoneMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spTourPlan_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spTourPlan_InsertUpdate.sql" />
+    <None Include="StoreProcedure\dbo.spTourPlan_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spTourPlanReport.sql" />
+    <None Include="StoreProcedure\dbo.spTripAttendanceLocation_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spTripEnd_Add.sql" />
+    <None Include="StoreProcedure\dbo.spTripMaster_GetByAttendanceId.sql" />
+    <None Include="StoreProcedure\dbo.spTripMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spTripMaster_ListFromSubOrdinateUsers.sql" />
+    <None Include="StoreProcedure\dbo.spTripReport.sql" />
+    <None Include="StoreProcedure\dbo.spTripStart_Add.sql" />
+    <None Include="StoreProcedure\dbo.spUserAttendance_GetByCurrentMonth.sql" />
+    <None Include="StoreProcedure\dbo.spUserAttendance_GetByUserId.sql" />
+    <None Include="StoreProcedure\dbo.spUserAttendance_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spUserAttendanceLocation_Add.sql" />
+    <None Include="StoreProcedure\dbo.spUserAttendanceLocation_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spUserCategoryGrade_GetControlMode.sql" />
+    <None Include="StoreProcedure\dbo.spUserCategoryGrade_GetETCMMVTM.sql" />
+    <None Include="StoreProcedure\dbo.spUserCategoryGrade_GetExpenseType.sql" />
+    <None Include="StoreProcedure\dbo.spUserCategoryGrade_GetLimit.sql" />
+    <None Include="StoreProcedure\dbo.spUserCategoryGrade_GetTripList.sql" />
+    <None Include="StoreProcedure\dbo.spUserCategoryGrade_GetVehicleType.sql" />
+    <None Include="StoreProcedure\dbo.spUserCategoryGradeMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spUserCategoryGrades_GetDetail.sql" />
+    <None Include="StoreProcedure\dbo.spUserCategoryGrades_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spUserDashboardList.sql" />
+    <None Include="StoreProcedure\dbo.spUserReportList.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_Add.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_Change_Password.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_CheckIMEINumber.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_GetExpenseToApprove.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_GetLastSyncLocation.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_GetSubOrdinatesUser.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_Update.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_UpdateFromApp.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_Verify.sql" />
+    <None Include="StoreProcedure\dbo.spUsers_VerifyByEmail.sql" />
+    <None Include="StoreProcedure\dbo.spUserTripLocation_Add.sql" />
+    <None Include="StoreProcedure\dbo.spUserTripLocation_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spVehicleTypeMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spVehicleTypeMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spVehicleTypeMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spVehicleTypeMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.spVisit_Add.sql" />
+    <None Include="StoreProcedure\dbo.spVisit_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spVisit_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spVisit_Update.sql" />
+    <None Include="StoreProcedure\dbo.spVisitAccountMasterGet.sql" />
+    <None Include="StoreProcedure\dbo.spVisitCategory_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spVisitFromPlace_Get.sql" />
+    <None Include="StoreProcedure\dbo.spVisitReport.sql" />
+    <None Include="StoreProcedure\dbo.spZoneMaster_Add.sql" />
+    <None Include="StoreProcedure\dbo.spZoneMaster_Delete.sql" />
+    <None Include="StoreProcedure\dbo.spZoneMaster_ListAll.sql" />
+    <None Include="StoreProcedure\dbo.spZoneMaster_Update.sql" />
+    <None Include="StoreProcedure\dbo.TableTruncate.sql" />
+    <None Include="StoreProcedure\spOrderDetails_InsertUpdate.sql" />
+    <None Include="StoreProcedure\spOrder_InsertUpdate.sql" />
+    <None Include="StoreProcedure\spOrderList_Get.sql" />
+    <None Include="Table\dbo.tblOrder.sql" />
+    <None Include="Table\dbo.tblOrderDetails.sql" />
+    <None Include="StoreProcedure\spOrderDetails_Delete.sql" />
+    <None Include="StoreProcedure\spOrder_Delete.sql" />
+    <None Include="StoreProcedure\spOrderDetails_Get.sql" />
+    <None Include="StoreProcedure\spProductList_Get.sql" />
+    <None Include="StoreProcedure\spDropDownValueList_Get.sql" />
+    <None Include="StoreProcedure\spProductGroupList_Get.sql" />
+    <None Include="StoreProcedure\spOrder_Get.sql" />
+    <None Include="StoreProcedure\spAccountMasterList_Get.sql" />
+    <None Include="StoreProcedure\SpAccountMasterDetails_Get.sql" />
+    <None Include="Table\tblProduct.sql" />
+    <None Include="Table\tblProductGroup.sql" />
+    <None Include="StoreProcedure\spProduct_Add.sql" />
+    <None Include="StoreProcedure\spProduct_Delete.sql" />
+    <None Include="StoreProcedure\spProduct_ListAll.sql" />
+    <None Include="StoreProcedure\spProduct_Update.sql" />
+    <None Include="StoreProcedure\spProductGroup_Add.sql" />
+    <None Include="StoreProcedure\spProductGroup_Delete.sql" />
+    <None Include="StoreProcedure\spProductGroup_ListAll.sql" />
+    <None Include="StoreProcedure\spProductGroup_Update.sql" />
+    <None Include="StoreProcedure\spOrderReport.sql" />
+    <None Include="Table\dbo.ControlSettingMaster.sql" />
+    <None Include="Table\dbo.ControlSettingUser.sql" />
+    <None Include="StoreProcedure\dbo.spControlSettingMaster_Get.sql" />
+    <None Include="StoreProcedure\dbo.spControlSettingUser_InsertUpdate.sql" />
+    <None Include="Table\Dashboard\ComponentType.sql" />
+    <None Include="Table\Dashboard\DashboardComponent.sql" />
+    <None Include="Table\Dashboard\DashboardComponentFilter.sql" />
+    <None Include="Table\Dashboard\DashboardComponentFilterMapping.sql" />
+    <None Include="Table\Dashboard\DashboardComponentHistory.sql" />
+    <None Include="Table\Dashboard\DashboardConfiguration.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardChart_CategoryWise.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardChart_Gantt.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardChart_MonthlyOrders.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardChart_OrderFunnel.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardChart_OrderGauge.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardComponentDelete.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardComponentFilterDelete.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardComponentFilterGet.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardComponentFilterInsertUpdate.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardComponentGet.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardComponentInsertUpdate.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardComponentList.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardFilterLookupSearch.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardLayoutGet.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardMonthlyEnquiries.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardProductStats.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardTestSalesChart.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardWidget_Calendar.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardWidget_EmbeddedReport.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardWidget_Kanban.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardWidget_KpiGroup.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardWidget_OrderKPI.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardWidget_RecentOrdersGrid.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardWidget_RecentUsersList.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardWidget_TaskList.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_DashboardWidget_WorldMap.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_InfoDashboardProfileGet.sql" />
+    <None Include="StoreProcedure\Dashboard\ECSP_SpareInfoDashboardProfileGet.sql" />
+    <None Include="Scripts\AllDashboardChartsSeed.sql" />
+    <None Include="Scripts\AllDashboardWidgetsSeed.sql" />
+    <None Include="Scripts\DashboardSettingMenuSeed.sql" />
+    <None Include="Scripts\TestDashboardChartSeed.sql" />
+    <None Include="Scripts\TestNotificationsSeed.sql" />
+    <None Include="Scripts\UsersControlSettingSeed.sql" />
+  </ItemGroup>
+</Project>

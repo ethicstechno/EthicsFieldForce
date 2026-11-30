@@ -1,0 +1,6 @@
+ @FieldForceWeb.API_HostAddress = http://localhost:5017
+
+# GET {{FieldForceWeb.API_HostAddress}}/weatherforecast/
+# Accept: application/json
+
+# ###
