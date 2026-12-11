@@ -16,7 +16,7 @@ const DEFAULT_COLUMNS: ColumnDef<AppSettingsItem>[] = [
 ];
 
 export default function AppSettingsPage() {
-  
+
   const listService = useCallback(() => appSettingsList(), []);
 
   const master = useMasterPage<AppSettingsItem>({
@@ -24,7 +24,7 @@ export default function AppSettingsPage() {
     defaultSubtitle: "Configure application-wide parameters and mobile sync settings.",
     formId: 229,
     listService,
-    
+
     idField: "dynamicPageId",
     nameField: "dynamicPageName",
   });
@@ -35,7 +35,7 @@ export default function AppSettingsPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -58,7 +58,7 @@ export default function AppSettingsPage() {
         onRowsPerPageChange={master.setPageSize}
         searchValue={master.searchString}
         onSearch={master.handleSearch}
-        onView={master.handleView}
+        onView={master.permissions.allowView ? master.handleView : undefined}
         onEdit={undefined}
         onDelete={undefined}
       />

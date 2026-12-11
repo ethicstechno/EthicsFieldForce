@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.ProjectMaster;
+using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.ProjectMaster;
 using System;
 using System.Collections;
@@ -28,7 +28,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
         #endregion
 
         #region Public Method
-        public List<UserCategoryGrade> Search(string parameterString, string connectionString)
+        public List<UserCategoryGrade> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -37,6 +37,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 parameter.CommandText = "spEmployeeCategoryGrade_ListAll";
                 parameter.CommandType = CommandType.StoredProcedure;
                 parameter.AddParam("@pUserCategoryGradeID", 0);
+                parameter.AddParam("@pSourceFormId", sourceFormId);
                // parameter.AddParam("@pIsActive", -1);
                 context.FillDataTable(connectionString, dtUserCategoryGradeSearch, parameter);
                 return dtUserCategoryGradeSearch.ConvertToList<UserCategoryGrade>();
@@ -65,7 +66,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 throw;
             }
         }
-        public decimal UserCategoryGradeInsertUpdate(UserCategoryGradeDetailInsertUpdate userCategoryGrade, string userCategoryGradeName, decimal entryUserMasterId, string entryVersion, string connectionString, bool isAddOperation)
+        public decimal UserCategoryGradeInsertUpdate(UserCategoryGradeDetailInsertUpdate userCategoryGrade, string userCategoryGradeName, decimal entryUserMasterId, string entryVersion, string connectionString, bool isAddOperation, long sourceFormId = 18)
         {
             try
             {
@@ -95,6 +96,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 {
                     parameter.AddParam("@pCreateBy", entryUserMasterId, DbType.Decimal);
                 }
+                parameter.AddParam("@pSourceFormId", sourceFormId > 0 ? sourceFormId : 18, DbType.Int64);
                 //else
                 //{
                 //    parameter.AddParam("@pUpdateBy", entryUserMasterId, DbType.Decimal);

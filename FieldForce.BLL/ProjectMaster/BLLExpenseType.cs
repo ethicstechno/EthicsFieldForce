@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.Common;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository;
@@ -60,7 +60,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
             }
             return statusCode;
         }
-        public StatusCode Search(string parameterString, string connectionString)
+        public StatusCode Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             StatusCode statusCode = new StatusCode();
             try
@@ -69,7 +69,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
                 //{
                 //    parameterString = string.Format("CM.ExpenseTypeName  like '%{0}%'", parameterString);
                 //}
-                var dtExpenseType = oRP_ExpenseType.Search(parameterString, connectionString);
+                var dtExpenseType = oRP_ExpenseType.Search(parameterString, connectionString, sourceFormId);
                 if (dtExpenseType != null)
                 {
                     statusCode.Code = (int)HttpStatusCode.OK;
@@ -102,7 +102,8 @@ namespace FieldForceWeb.BLL.ProjectMaster
             try
             {
                 oRP_ExpenseType = new RP_ExpenseType(context);
-                var dtExpenseType = oRP_ExpenseType.Search("", connectionString);
+                long effectiveSourceFormId = expenseType.SourceFormId > 0 ? expenseType.SourceFormId : 10;
+                var dtExpenseType = oRP_ExpenseType.Search("", connectionString, effectiveSourceFormId);
                 int count = 0;
                 if (dtExpenseType != null)
                 {                    

@@ -3,7 +3,13 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[spControlSettingClient_Delete]
+IF EXISTS (SELECT 1 FROM sys.objects WHERE type = 'P' AND name = 'spControlSettingClient_Delete')
+BEGIN
+	DROP PROCEDURE [dbo].[spControlSettingClient_Delete]
+END
+GO
+
+CREATE PROCEDURE [dbo].[spControlSettingClient_Delete]
     @ControlSettingClientId NUMERIC(18, 0) = 0,
     @FormId NUMERIC(18, 0) = 0,
     @ControlSettingMasterId NUMERIC(18, 0) = 0,

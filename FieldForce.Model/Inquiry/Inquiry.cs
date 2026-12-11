@@ -60,6 +60,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public string? UdfValues { get; set; }
         public string? UdfUpdateValues { get; set; }
         public Dictionary<string, object?>? UdfData { get; set; }
+        public long SourceFormId { get; set; } = 212;
     }
     public class InquiryListDetails : FixedPayload
     {
@@ -179,6 +180,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public long DocumentNo { get; set; }
         public string Status { get; set; }
         public string CategoryName { get; set; }
+        public bool IsConverted { get; set; }
 
     }
 

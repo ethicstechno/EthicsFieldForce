@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -22,5 +22,6 @@ namespace FieldForceWeb.Model.ProjectMaster
         public string ImgFilePath { get; set; }
 		public string CatalogueFilePath { get; set; }
 		public bool IsActive { get; set; }
+		public long SourceFormId { get; set; } = 233;
     }
 }

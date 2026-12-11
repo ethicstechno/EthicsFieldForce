@@ -3,7 +3,13 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[spControlSettingClient_InsertUpdate]
+IF EXISTS (SELECT 1 FROM sys.objects WHERE type = 'P' AND name = 'spControlSettingClient_InsertUpdate')
+BEGIN
+	DROP PROCEDURE [dbo].[spControlSettingClient_InsertUpdate]
+END
+GO
+
+CREATE PROCEDURE [dbo].[spControlSettingClient_InsertUpdate]
     @ControlSettingClientId NUMERIC(18, 0) = 0,
     @ControlSettingMasterId NUMERIC(18, 0) = NULL,
     @FormId NUMERIC(18, 0),
@@ -20,6 +26,7 @@ CREATE OR ALTER PROCEDURE [dbo].[spControlSettingClient_InsertUpdate]
     @LookupSource VARCHAR(100) = NULL,
     @LookupOptions NVARCHAR(MAX) = NULL,
     @DefaultValue VARCHAR(250) = NULL,
+    @MaxLength INT = NULL,
     @DisplayOrder INT = 1,
     @ColumnWidth INT = 4,
     @IsVisible BIT = 1,
@@ -65,6 +72,7 @@ BEGIN
             LookupSource = @LookupSource,
             LookupOptions = @LookupOptions,
             DefaultValue = @DefaultValue,
+            MaxLength = @MaxLength,
             DisplayOrder = @DisplayOrder,
             ColumnWidth = @ColumnWidth,
             IsVisible = @IsVisible,
@@ -82,7 +90,7 @@ BEGIN
         INSERT INTO dbo.ControlSettingClient
         (
             ControlSettingMasterId, FormId, PageName, TabName, SectionName, ControlName, ControlType,
-            FieldName, FieldCaption, DataType, TableName, Formula, LookupSource, LookupOptions, DefaultValue,
+            FieldName, FieldCaption, DataType, TableName, Formula, LookupSource, LookupOptions, DefaultValue, MaxLength,
             DisplayOrder, ColumnWidth, IsVisible, IsEditable, IsSortable, IsFilterable, IsMandatory,
             MandatoryCondition, MandatoryMessage, IsUserDefinedField, IsActive, IsDeleted,
             CreatedByUserMasterId, CreatedDateTime
@@ -90,7 +98,7 @@ BEGIN
         VALUES
         (
             @ControlSettingMasterId, @FormId, @PageName, @TabName, @SectionName, @ControlName, @ControlType,
-            @FinalFieldName, @FieldCaption, @DataType, @TableName, @Formula, @LookupSource, @LookupOptions, @DefaultValue,
+            @FinalFieldName, @FieldCaption, @DataType, @TableName, @Formula, @LookupSource, @LookupOptions, @DefaultValue, @MaxLength,
             @DisplayOrder, @ColumnWidth, @IsVisible, @IsEditable, 1, 1, @IsMandatory,
             @MandatoryCondition, @MandatoryMessage, @IsUserDefinedField, 1, 0,
             @UserId, GETDATE()
@@ -108,8 +116,9 @@ BEGIN
         DECLARE @ColType NVARCHAR(100) = CASE
             WHEN LOWER(@ControlType) IN ('checkbox', 'boolean', 'switch') THEN 'BIT NULL'
             WHEN LOWER(@ControlType) IN ('number', 'numeric', 'decimal') THEN 'DECIMAL(18,4) NULL'
-            WHEN LOWER(@ControlType) IN ('date', 'datetime') THEN 'DATETIME NULL'
+            WHEN LOWER(@ControlType) IN ('date', 'datepicker', 'datetime', 'datetimepicker') THEN 'DATETIME NULL'
             WHEN LOWER(@ControlType) IN ('dropdown', 'select') AND NULLIF(@LookupOptions, '') IS NOT NULL THEN 'NUMERIC(18,0) NULL'
+            WHEN @MaxLength > 0 AND @MaxLength <= 4000 THEN 'NVARCHAR(' + CAST(@MaxLength AS VARCHAR(10)) + ') NULL'
             ELSE 'NVARCHAR(MAX) NULL'
         END;
 

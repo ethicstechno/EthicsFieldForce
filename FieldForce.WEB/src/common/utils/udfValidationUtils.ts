@@ -6,6 +6,13 @@ export interface ValidationResult {
   firstError?: string;
 }
 
+function getCaseInsensitiveValue(formData: Record<string, unknown>, fieldName: string): unknown {
+  if (fieldName in formData) return formData[fieldName];
+  const lower = fieldName.toLowerCase();
+  const matchedKey = Object.keys(formData).find((k) => k.toLowerCase() === lower);
+  return matchedKey !== undefined ? formData[matchedKey] : undefined;
+}
+
 export function evaluateMandatoryCondition(
   condition: string | null | undefined,
   formData: Record<string, unknown>
@@ -43,18 +50,24 @@ export function validateUdfForm(
     if (["section", "tab", "button"].includes(ct)) continue;
 
     const isConditionallyMandatory = evaluateMandatoryCondition(field.mandatoryCondition, formData);
-    if (!field.isMandatory && !isConditionallyMandatory) continue;
-
-    const val = formData[field.fieldName];
+    const val = getCaseInsensitiveValue(formData, field.fieldName);
     const isEmpty =
       val === undefined ||
       val === null ||
       (typeof val === "string" && val.trim() === "") ||
       (Array.isArray(val) && val.length === 0);
 
-    if (isEmpty) {
+    if ((field.isMandatory || isConditionallyMandatory) && isEmpty) {
       errors[field.fieldName] =
         field.mandatoryMessage?.trim() || `${field.fieldCaption || field.fieldName} is required.`;
+      continue;
+    }
+
+    const maxLen = field.maxLength ? Number(field.maxLength) : 0;
+    if (maxLen > 0 && !isEmpty && !Array.isArray(val) && typeof val !== "boolean") {
+      if (String(val).length > maxLen) {
+        errors[field.fieldName] = `${field.fieldCaption || field.fieldName} cannot exceed ${maxLen} characters.`;
+      }
     }
   }
 

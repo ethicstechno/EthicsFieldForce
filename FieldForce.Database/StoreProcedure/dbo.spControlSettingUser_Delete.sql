@@ -3,7 +3,13 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[spControlSettingUser_Delete]
+IF EXISTS (SELECT 1 FROM sys.objects WHERE type = 'P' AND name = 'spControlSettingUser_Delete')
+BEGIN
+	DROP PROCEDURE [dbo].[spControlSettingUser_Delete]
+END
+GO
+
+CREATE PROCEDURE [dbo].[spControlSettingUser_Delete]
     @ControlSettingUserId NUMERIC(18, 0),
     @UserId NUMERIC(18, 0) = 1
 AS

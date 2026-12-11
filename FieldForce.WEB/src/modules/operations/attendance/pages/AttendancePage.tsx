@@ -18,7 +18,10 @@ import ConfigureColumnsModal from "../../../../common/components/table/Configure
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
 import { useAuth } from "../../../../common/hooks/useAuth";
+import { API_CONFIG, API_ENDPOINTS } from "../../../../common/config/api.config";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
+import { calculateDistanceKM } from "../../../../common/utils/geoDistance";
+import { usersGetById } from "../../../users/users/services/UsersService";
 import AddAttendance from "../components/AddAttendance";
 import {
   attendanceClockIn,
@@ -51,11 +54,11 @@ async function reverseGeocode(raw: string): Promise<string> {
 
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(match[1])}&lon=${encodeURIComponent(match[2])}`
+      `${API_CONFIG.baseUrl}${API_ENDPOINTS.DAYLOG_REVERSE_GEOCODE}?lat=${encodeURIComponent(match[1])}&lon=${encodeURIComponent(match[2])}&lng=${encodeURIComponent(match[2])}`
     );
     if (!res.ok) return "";
-    const data = (await res.json()) as { display_name?: string };
-    const addr = String(data.display_name ?? "").trim();
+    const json = (await res.json()) as { data?: { address?: string } };
+    const addr = String(json?.data?.address ?? "").trim();
     if (addr) ADDRESS_CACHE.set(key, addr);
     return addr;
   } catch {
@@ -177,14 +180,26 @@ export default function AttendancePage() {
     if (!userId) return;
     setPunching("in");
     try {
-      const gps = await captureGpsCoords();
+      const [gps, userRes] = await Promise.all([
+        captureGpsCoords(),
+        usersGetById(userId).catch(() => null),
+      ]);
+      const uObj = (
+        userRes && typeof userRes === "object" && "data" in userRes
+          ? (userRes as { data?: Record<string, unknown> }).data
+          : userRes
+      ) as Record<string, unknown> | null;
+      const hqLat = Number(uObj?.hqLatitude ?? uObj?.latitude ?? 0);
+      const hqLng = Number(uObj?.hqLongitude ?? uObj?.longitude ?? 0);
+      const mapKMFromHQ = calculateDistanceKM(hqLat, hqLng, gps.lat, gps.lng);
+
       const res = await attendanceClockIn({
         attendanceId: 0,
         userId,
         punchInLatitude: gps.lat,
         punchInLongitude: gps.lng,
         punchInLocation: gps.location,
-        mapKMFromHQ: 0,
+        mapKMFromHQ,
         isActive: true,
         attendanceStatus: "P",
       });
@@ -300,7 +315,7 @@ export default function AttendancePage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -321,11 +336,10 @@ export default function AttendancePage() {
           <button
             type="button"
             onClick={() => setViewMode("daylog")}
-            className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-              viewMode === "daylog"
-                ? "bg-primary text-white"
-                : "text-gray-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-            }`}
+            className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition ${viewMode === "daylog"
+              ? "bg-primary text-white"
+              : "text-gray-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
           >
             <FontAwesomeIcon icon={faCalendarDays} />
             Day Log
@@ -333,11 +347,10 @@ export default function AttendancePage() {
           <button
             type="button"
             onClick={() => setViewMode("table")}
-            className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-              viewMode === "table"
-                ? "bg-primary text-white"
-                : "text-gray-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-            }`}
+            className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition ${viewMode === "table"
+              ? "bg-primary text-white"
+              : "text-gray-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
           >
             <FontAwesomeIcon icon={faTableList} />
             Table
@@ -478,11 +491,10 @@ export default function AttendancePage() {
                     className="flex flex-col items-center justify-center py-0.5 group"
                   >
                     <span
-                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition ${
-                        isSelected
-                          ? "bg-primary text-white shadow-sm"
-                          : "text-gray-700 dark:text-slate-200 group-hover:bg-slate-100 dark:group-hover:bg-slate-800"
-                      }`}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition ${isSelected
+                        ? "bg-primary text-white shadow-sm"
+                        : "text-gray-700 dark:text-slate-200 group-hover:bg-slate-100 dark:group-hover:bg-slate-800"
+                        }`}
                     >
                       {day}
                     </span>
@@ -507,7 +519,7 @@ export default function AttendancePage() {
                   : "No attendance record for this date."}
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-2">
                 {String(selectedRecord.punchInTime ?? "").trim() && (
                   <div className="flex items-start gap-3">
                     <div className="flex flex-col items-center pt-1.5">
@@ -562,7 +574,7 @@ export default function AttendancePage() {
           onRowsPerPageChange={master.setPageSize}
           searchValue={master.searchString}
           onSearch={master.handleSearch}
-          onView={master.handleView}
+          onView={master.permissions.allowView ? master.handleView : undefined}
           onEdit={undefined}
           onDelete={undefined}
         />
@@ -576,6 +588,8 @@ export default function AttendancePage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
       />
 

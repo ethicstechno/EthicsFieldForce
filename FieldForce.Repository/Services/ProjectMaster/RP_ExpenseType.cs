@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.ProjectMaster;
+using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.ProjectMaster;
 using System;
 using System.Collections;
@@ -28,7 +28,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
         #endregion
 
         #region Public Method
-        public List<ExpenseType> Search(string parameterString, string connectionString)
+        public List<ExpenseType> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -38,6 +38,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 parameter.CommandType = CommandType.StoredProcedure;
                 parameter.AddParam("@pExpenseTypeID", 0);
                 parameter.AddParam("@pIsActive", -1);
+                parameter.AddParam("@pSourceFormId", sourceFormId);
                 context.FillDataTable(connectionString, dtExpenseTypeSearch, parameter);
                 return dtExpenseTypeSearch.ConvertToList<ExpenseType>();
             }
@@ -93,14 +94,26 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 {
                     parameter.AddParam("@pUpdateBy", entryUserMasterId, DbType.Decimal);
                 }
-                
+                parameter.AddParam("@pSourceFormId", expenseType.SourceFormId > 0 ? expenseType.SourceFormId : 10, DbType.Int64);
 
                 //parameter.AddParam("@returnValue", 0, DbType.Decimal, ParameterDirection.Output);
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
-                //if (arrayList != null && arrayList.Count > 0)
-                //{
-                //    expenseType.ExpenseTypeID = Convert.ToDecimal(arrayList[0]);
-                //}
+                if (expenseType.ExpenseTypeID == 0)
+                {
+                    if (arrayList != null && arrayList.Count > 0 && decimal.TryParse(arrayList[0]?.ToString(), out var insertedId) && insertedId > 0)
+                    {
+                        expenseType.ExpenseTypeID = insertedId;
+                    }
+                    else
+                    {
+                        var created = Search("", connectionString, expenseType.SourceFormId > 0 ? expenseType.SourceFormId : 10)?
+                            .FirstOrDefault(x => string.Equals(x.ExpenseTypeName?.Trim(), expenseType.ExpenseTypeName?.Trim(), StringComparison.OrdinalIgnoreCase));
+                        if (created != null && created.ExpenseTypeID > 0)
+                        {
+                            expenseType.ExpenseTypeID = created.ExpenseTypeID;
+                        }
+                    }
+                }
                 return expenseType.ExpenseTypeID;
             }
             catch (Exception)

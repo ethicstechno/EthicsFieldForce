@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.Common;
 using FieldForceWeb.Model.Report;
 using FieldForceWeb.Repository;
@@ -258,7 +258,7 @@ namespace FieldForceWeb.BLL.Report
                 objReportRequest.DocumentId = reportRequest.DocumentId;
 
                 var path = "";
-                if (reportRequest.ReportType.ToLower().Trim() == "r")
+                if ((reportRequest?.ReportType ?? string.Empty).ToLower().Trim() == "r")
                 {
                     if (reportRequest != null && !string.IsNullOrEmpty(reportRequest.ReportName))
                     {
@@ -281,7 +281,7 @@ namespace FieldForceWeb.BLL.Report
                             return statusCode;
                         }
                     }
-                    if (!(objReportRequest.ReportName.EndsWith(".rpt")))
+                    if (!string.IsNullOrEmpty(objReportRequest.ReportName) && !(objReportRequest.ReportName.EndsWith(".rpt")))
                     {
                         objReportRequest.ReportName = objReportRequest.ReportName + ".rpt";
                     }
@@ -337,7 +337,7 @@ namespace FieldForceWeb.BLL.Report
 
                 if (objReportRequest.ReportName != null && objReportRequest.ReportName != "")
                 {
-                    if (!(objReportRequest.ReportName.EndsWith(".rpt")))
+                    if (!string.IsNullOrEmpty(objReportRequest.ReportName) && !(objReportRequest.ReportName.EndsWith(".rpt")))
                     {
                         objReportRequest.ReportName = objReportRequest.ReportName + ".rpt";
                     }

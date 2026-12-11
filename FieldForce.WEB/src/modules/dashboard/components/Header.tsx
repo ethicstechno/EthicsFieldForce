@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import ethicsLogo from "../../../assets/ethics-logo.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBars,
   faSun,
   faMoon,
   faRightFromBracket,
-  faMagnifyingGlass,
   faBell,
   faCheckDouble,
 } from "@fortawesome/free-solid-svg-icons";
+import GlobalSearch from "../../common/globalSearch/components/GlobalSearch";
 import { useAuth } from "../../../common/hooks/useAuth";
 import { useTheme } from "../../../contexts/ThemeContext";
 import {
@@ -20,10 +20,10 @@ import {
 } from "../../notifications/services/NotificationsService";
 
 interface HeaderProps {
-  onMobileMenuToggle: () => void;
+  onMobileMenuToggle?: () => void;
 }
 
-export default function Header({ onMobileMenuToggle }: HeaderProps) {
+export default function Header({ onMobileMenuToggle: _onMobileMenuToggle }: HeaderProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -132,24 +132,18 @@ export default function Header({ onMobileMenuToggle }: HeaderProps) {
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <button
           type="button"
-          onClick={onMobileMenuToggle}
-          className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-          aria-label="Open menu"
+          onClick={() => navigate("/dashboard")}
+          className="lg:hidden flex items-center shrink-0 focus:outline-none"
+          aria-label="Ethics Techno Solutions"
         >
-          <FontAwesomeIcon icon={faBars} />
+          <img
+            src={ethicsLogo}
+            alt="Ethics Techno Solutions"
+            className="h-8 w-auto max-w-[150px] object-contain dark:bg-white/95 dark:px-2 dark:py-0.5 dark:rounded-lg"
+          />
         </button>
 
-        <div className="relative hidden sm:block w-full max-w-sm">
-          <FontAwesomeIcon
-            icon={faMagnifyingGlass}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary-hint text-xs"
-          />
-          <input
-            type="text"
-            placeholder="Search anything (e.g. Department, Visit, Expense, Order)..."
-            className="w-full pl-9 pr-4 py-1.5 rounded-pill border border-line dark:border-slate-700 bg-surface-hover dark:bg-slate-800 text-xs text-secondary-input dark:text-slate-100 placeholder:text-secondary-ph auth-input"
-          />
-        </div>
+        <GlobalSearch />
       </div>
 
       <div className="flex items-center gap-2">
@@ -179,7 +173,7 @@ export default function Header({ onMobileMenuToggle }: HeaderProps) {
 
           {notifOpen && (
             <div
-              className="absolute right-0 mt-2 w-80 rounded-2xl bg-white dark:bg-slate-900 border border-line dark:border-slate-800 shadow-xl z-[60] overflow-hidden"
+              className="fixed left-2 right-2 top-[60px] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 rounded-2xl bg-white dark:bg-slate-900 border border-line dark:border-slate-800 shadow-xl z-[60] overflow-hidden"
               onMouseLeave={() => setNotifOpen(false)}
             >
               <div className="px-3.5 py-2.5 border-b border-line dark:border-slate-800 flex items-center justify-between">

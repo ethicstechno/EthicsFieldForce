@@ -37,6 +37,7 @@ import {
   dashboardComponentFiltersGet,
   dashboardComponentFilterSave,
   dashboardComponentFilterDelete,
+  getComponentTypes,
 } from "../services/DashboardComponentSettingService";
 import { menuMasterGet, clearDashboardComponentFiltersCache } from "../../../dashboard/services/DashboardService";
 
@@ -199,24 +200,6 @@ export function buildCleanChartSettingsJson(
   return JSON.stringify(clean);
 }
 
-const COMPONENT_TYPES = [
-  { label: "KPI Widget", value: "1" },
-  { label: "Data Grid", value: "2" },
-  { label: "Chart", value: "3" },
-  { label: "Calendar", value: "10" },
-  { label: "Gantt Chart", value: "11" },
-  { label: "Kanban Board", value: "12" },
-  { label: "Activity Feed", value: "13" },
-  { label: "Task List", value: "14" },
-  { label: "Follow-up List", value: "15" },
-  { label: "Geo Map", value: "16" },
-  { label: "Embedded Report", value: "17" },
-  { label: "KPI Group Widget", value: "18" },
-  { label: "Report", value: "19" },
-  { label: "Info Dashboard", value: "20" },
-  { label: "Filter", value: "21" },
-];
-
 export const CHART_TYPE_OPTIONS = [
   { label: "Vertical Bar", value: "bar" },
   { label: "Horizontal Bar", value: "horizontalbar" },
@@ -288,7 +271,7 @@ function FilterControlPreview({
   const filterCount = filters.length > 0 ? filters.length : 2;
 
   return (
-    <div className="w-full bg-slate-50 dark:bg-[#0b101b] text-slate-800 dark:text-slate-100 rounded-2xl p-4 select-none border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl overflow-hidden relative space-y-3.5">
+    <div className="w-full bg-slate-50 dark:bg-[#0b101b] text-slate-800 dark:text-slate-100 rounded-2xl p-2 select-none border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl overflow-hidden relative space-y-2.5">
       {/* Informative Header / Tag */}
       <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800/80">
         <div className="flex items-center gap-2">
@@ -343,7 +326,7 @@ function FilterControlPreview({
       </div>
 
       {/* Miniature Dashboard Background Widgets (Matching Screenshot 2 Mockup) */}
-      <div className="relative rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-100/60 dark:bg-slate-950/60 p-3 space-y-3 overflow-hidden">
+      <div className="relative rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-100/60 dark:bg-slate-950/60 p-3 space-y-2 overflow-hidden">
         {/* Mini KPI Stat Cards Row */}
         <div className="grid grid-cols-4 gap-2">
           <div className="p-2 rounded-lg bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 shadow-xs">
@@ -475,7 +458,7 @@ function ReportTemplateControlPreview({
   filters?: DashboardComponentFilterItem[];
 }) {
   return (
-    <div className="w-full bg-white rounded-xl p-4 select-none space-y-4">
+    <div className="w-full bg-white rounded-xl p-2 select-none space-y-2">
       {/* Component Title Header */}
       <div className="flex items-center justify-between pb-2 border-b border-slate-100">
         <div>
@@ -637,13 +620,32 @@ export default function AddDashboardComponent({
 }: AddDashboardComponentProps) {
   // Auth Context
   const { user } = useAuth();
-  const userId = user?.userMasterId ?? 0;
-  const clientId = user?.clientId ?? 1;
-  const userRoleId = user?.userRoleId ?? 0;
+  const u = user as Record<string, unknown> | null;
+  const userId = Number(u?.userMasterId ?? u?.userID ?? u?.userId ?? 0);
+  const clientId = Number(u?.clientId ?? 1) || 1;
+  const userRoleId = Number(u?.roleId ?? u?.userRoleId ?? 0);
 
   // Form Data & Related States
   const [form, setForm] = useState(emptyForm());
+  const [componentTypes, setComponentTypes] = useState<{ label: string; value: string }[]>([]);
   const [chartConfig, setChartConfig] = useState<ChartConfigSettings>(DEFAULT_CHART_CONFIG);
+
+  useEffect(() => {
+    void getComponentTypes()
+      .then((res) => {
+        if (res?.code === 200 && Array.isArray(res.data)) {
+          setComponentTypes(
+            res.data.map((ct) => ({
+              label: ct.componentTypeName,
+              value: String(ct.componentTypeId),
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        setComponentTypes([]);
+      });
+  }, []);
   const [mapConfig, setMapConfig] = useState<GeoMapConfigSettings>(DEFAULT_MAP_CONFIG);
   const [mapCountryOptions, setMapCountryOptions] = useState<{ label: string; value: string }[]>([]);
   const updateMapConfig = <K extends keyof GeoMapConfigSettings>(key: K, value: GeoMapConfigSettings[K]) => {
@@ -851,28 +853,41 @@ export default function AddDashboardComponent({
       try {
         const res = await menuMasterGet(userRoleId, clientId);
         if (res?.code === 200 && Array.isArray(res.data)) {
-          const opts: { label: string; value: string }[] = [
-            { label: "Main Dashboard (Form 101)", value: "101" },
-          ];
-          res.data.forEach((item: any) => {
-            const fId = Number(item.formId ?? item.FormId ?? 0);
-            const pId = Number(item.parentFormId ?? item.ParentFormId ?? item.parentFormID ?? 0);
+          const opts: { label: string; value: string }[] = [];
+          const visitMenuNodes = (nodes: any[]) => {
+            nodes.forEach((item: any) => {
+              const fId = Number(item.formId ?? item.FormId ?? 0);
+              const pId = Number(
+                item.parentId ?? item.ParentId ?? item.parentFormId ?? item.ParentFormId ?? item.parentFormID ?? 0
+              );
+              const menuType = String(item.menuType ?? item.MenuType ?? "").trim().toUpperCase();
+              const caption = String(item.menuText ?? item.MenuText ?? item.menuCaption ?? item.MenuCaption ?? "").trim();
 
-            if (fId && fId !== 101) {
-              const isChildOfDashboard = pId === 101;
-              const isReportTemplate = fId === 185;
-              const isChildOfReportTemplate = pId === 185;
+              if (fId && fId !== 1 && menuType !== "R") {
+                const isDashboard =
+                  fId === 2 ||
+                  pId === 2;
+                const isReportTemplate =
+                  fId === 215 ||
+                  pId === 215;
 
-              if (isChildOfDashboard || isReportTemplate || isChildOfReportTemplate) {
-                if (!opts.some((o) => o.value === String(fId))) {
-                  opts.push({
-                    label: `${item.menuCaption || "Form"} (Form ${fId})`,
-                    value: String(fId),
-                  });
+                if (isDashboard || isReportTemplate) {
+                  if (!opts.some((o) => o.value === String(fId))) {
+                    opts.push({
+                      label: `${caption || "Form"} (Form ${fId})`,
+                      value: String(fId),
+                    });
+                  }
                 }
               }
-            }
-          });
+
+              const children = item.children || item.subItems;
+              if (Array.isArray(children) && children.length > 0) {
+                visitMenuNodes(children);
+              }
+            });
+          };
+          visitMenuNodes(res.data);
           setFormOptions(opts);
         }
       } catch {
@@ -1567,7 +1582,7 @@ export default function AddDashboardComponent({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 px-1">
             {activeTab === "Basic Info" ? (
               /* Left Column (Basic Info Inputs) */
-              <div className="lg:col-span-6 space-y-4">
+              <div className="lg:col-span-6 space-y-2">
                 {/* Component Title */}
                 <FormInput
                   label="Component Title *"
@@ -1591,7 +1606,7 @@ export default function AddDashboardComponent({
                       updateChartConfig("chartType", defaultType);
                     }
                   }}
-                  options={COMPONENT_TYPES}
+                  options={componentTypes}
                   disabled={localIsViewMode}
                   error={errors.componentTypeId}
                 />
@@ -1751,11 +1766,11 @@ export default function AddDashboardComponent({
 
                 {/* ── SubTab 1: Appearance ── */}
                 {chartSubTab === "Appearance" && (
-                  <div className="space-y-3.5">
+                  <div className="space-y-2.5">
 
                     {/* Pie / Donut Appearance Controls (ONLY for Pie/Donut) */}
                     {isPieOrDonut && (
-                      <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-3 shadow-xs">
+                      <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 shadow-xs">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                           <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -1827,7 +1842,7 @@ export default function AddDashboardComponent({
 
                     {/* Funnel Dimensions & Spacing (ONLY for Funnel Chart) */}
                     {isFunnel && (
-                      <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-3 shadow-xs">
+                      <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 shadow-xs">
                         <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-2">
                           <span className="w-2 h-2 rounded-full bg-blue-500" />
                           Funnel Dimensions & Spacing
@@ -1870,7 +1885,7 @@ export default function AddDashboardComponent({
 
                     {/* Gauge Chart Dimensions & Thresholds (ONLY for Gauge Chart) */}
                     {isGauge && (
-                      <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-3 shadow-xs">
+                      <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 shadow-xs">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                           <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-cyan-500" />
@@ -1926,7 +1941,7 @@ export default function AddDashboardComponent({
 
                     {/* Bar & Line Dimensions (ONLY for Cartesian: Bar, Line, Area) */}
                     {isCartesian && (
-                      <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-3 shadow-xs">
+                      <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 shadow-xs">
                         <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-2">
                           <span className="w-2 h-2 rounded-full bg-cyan-500" />
                           {isArea ? "Area Dimensions, Shading & Curve" : (isLine ? "Line Dimensions & Curve" : "Bar Dimensions & Spacing")}
@@ -1994,7 +2009,7 @@ export default function AddDashboardComponent({
                     )}
 
                     {/* Color Palette / Theme */}
-                    <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-3 shadow-xs">
+                    <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 shadow-xs">
                       <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-2">
                         <span className="w-2 h-2 rounded-full bg-pink-500" />
                         Color Palette / Theme
@@ -2036,7 +2051,7 @@ export default function AddDashboardComponent({
 
                 {/* ── SubTab 2: Titles (Screenshot 2) ── */}
                 {chartSubTab === "Titles" && (
-                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-4 shadow-xs">
+                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 shadow-xs">
                     <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                       <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-violet-500" />
@@ -2049,7 +2064,7 @@ export default function AddDashboardComponent({
                       />
                     </div>
 
-                    <div className="space-y-3 pt-1">
+                    <div className="space-y-2 pt-1">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="sm:col-span-2">
                           <FormInput
@@ -2098,7 +2113,7 @@ export default function AddDashboardComponent({
 
                 {/* ── SubTab 3: Data Labels (Screenshot 3) ── */}
                 {chartSubTab === "Data Labels" && (
-                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-4 shadow-xs">
+                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 shadow-xs">
                     <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                       <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-amber-500" />
@@ -2111,7 +2126,7 @@ export default function AddDashboardComponent({
                       />
                     </div>
 
-                    <div className="space-y-3.5">
+                    <div className="space-y-2.5">
                       {/* Show Values Block */}
                       <div className="p-3 rounded-lg border border-slate-200/70 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-950/40 space-y-2">
                         <div className="flex items-center justify-between">
@@ -2258,7 +2273,7 @@ export default function AddDashboardComponent({
 
                 {/* ── SubTab 4: Legend (Screenshot 2 & 4) ── */}
                 {chartSubTab === "Legend" && (
-                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-4 shadow-xs">
+                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 shadow-xs">
                     <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
                       <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -2271,7 +2286,7 @@ export default function AddDashboardComponent({
                       />
                     </div>
 
-                    <div className="space-y-3.5">
+                    <div className="space-y-2.5">
                       {/* Checkbox Options (Show Legend, Values, Percents) */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/40">
@@ -2370,7 +2385,7 @@ export default function AddDashboardComponent({
 
                 {/* ── SubTab 5: Gridlines & Axes (Screenshot 1) ── */}
                 {chartSubTab === "Gridlines & Axes" && (
-                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-4 shadow-xs">
+                  <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 shadow-xs">
                     <div className="border-b border-slate-100 dark:border-slate-800 pb-2">
                       <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-cyan-500" />
@@ -2438,7 +2453,7 @@ export default function AddDashboardComponent({
                     </div>
 
                     {/* Tooltip & Animation Settings */}
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/40 space-y-2">
                           <div className="flex items-center justify-between">
@@ -2740,7 +2755,7 @@ export default function AddDashboardComponent({
 
             {/* Right Column (Live Chart Preview Card) */}
             <div className="lg:col-span-6 flex flex-col">
-              <div className="bg-slate-50/60 dark:bg-slate-900/60 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 flex flex-col justify-between h-full min-h-[460px] shadow-sm">
+              <div className="bg-slate-50/60 dark:bg-slate-900/60 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-2 flex flex-col justify-between h-full min-h-[460px] shadow-sm">
                 {/* Live Preview Card Header */}
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
@@ -2748,7 +2763,7 @@ export default function AddDashboardComponent({
                     <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
                       {(() => {
                         const typeId = Number(form.componentTypeId);
-                        const matched = COMPONENT_TYPES.find((c) => Number(c.value) === typeId);
+                        const matched = componentTypes.find((c) => Number(c.value) === typeId);
                         return `Live ${matched?.label || "Widget"} Preview`;
                       })()}
                     </h3>
@@ -2927,7 +2942,7 @@ export default function AddDashboardComponent({
 
         {/* ── Filters Tab ── */}
         {activeTab === "Filters" && form.isFilterEnabled && (
-          <div className="space-y-3.5 px-1">
+          <div className="space-y-2.5 px-1">
             <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800">
               <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">
                 Bind existing master filters or create new custom filter controls for this component.
@@ -3092,7 +3107,7 @@ export default function AddDashboardComponent({
 
         {/* ── Mapping Tab ── */}
         {activeTab === "Mapping" && (
-          <div className="space-y-4 px-1">
+          <div className="space-y-2 px-1">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">

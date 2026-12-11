@@ -38,8 +38,8 @@ export default function DealerOrderListPage() {
   const { user } = useAuth();
   const userId = Number(
     (user as Record<string, unknown> | null)?.userID ??
-      (user as Record<string, unknown> | null)?.userId ??
-      0
+    (user as Record<string, unknown> | null)?.userId ??
+    0
   );
 
   const defaults = useMemo(() => getDefaultDates(), []);
@@ -187,8 +187,8 @@ export default function DealerOrderListPage() {
           const cls = lower.includes("approve") || lower.includes("complete")
             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
             : lower.includes("pending")
-            ? "bg-amber-50 text-amber-700 border-amber-200"
-            : "bg-yellow-50 text-yellow-700 border-yellow-200";
+              ? "bg-amber-50 text-amber-700 border-amber-200"
+              : "bg-yellow-50 text-yellow-700 border-yellow-200";
           return (
             <button
               type="button"
@@ -239,7 +239,7 @@ export default function DealerOrderListPage() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title="Dealer Orders List"
         subtitle="Track dealer orders, status timelines, edits, and prints."
@@ -333,9 +333,9 @@ export default function DealerOrderListPage() {
       />
 
       {timelineOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2">
           <div className="fixed inset-0 bg-black/40" onClick={() => setTimelineOpen(false)} />
-          <div className="relative z-10 w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-line dark:border-slate-800 shadow-2xl p-5 space-y-3">
+          <div className="relative z-10 w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-line dark:border-slate-800 shadow-2xl p-5 space-y-2">
             <div className="flex items-center justify-between border-b border-line dark:border-slate-800 pb-2">
               <h3 className="text-sm font-bold text-secondary dark:text-white">
                 Order Status Timeline

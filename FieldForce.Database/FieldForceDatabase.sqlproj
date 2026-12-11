@@ -58,6 +58,9 @@
     <Folder Include="Properties" />
     <Folder Include="StoreProcedure" />
     <Folder Include="Table" />
+    <Folder Include="Table\Dashboard\" />
+    <Folder Include="StoreProcedure\Dashboard\" />
+    <Folder Include="Scripts\" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Table\dbo.AppSettings.sql" />
@@ -340,5 +343,9 @@
     <None Include="Scripts\TestDashboardChartSeed.sql" />
     <None Include="Scripts\TestNotificationsSeed.sql" />
     <None Include="Scripts\UsersControlSettingSeed.sql" />
+    <None Include="Table\dbo.UserRoleDataAccess.sql" />
+    <None Include="StoreProcedure\dbo.spUserRoleDataAccess_Get.sql" />
+    <None Include="StoreProcedure\dbo.spUserRoleDataAccess_Save.sql" />
+    <None Include="Scripts\UserRoleEnhancementSetup.sql" />
   </ItemGroup>
 </Project>

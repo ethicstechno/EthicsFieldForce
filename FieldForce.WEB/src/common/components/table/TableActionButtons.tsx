@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faEye,
@@ -16,6 +17,8 @@ interface TableActionButtonsProps<T> {
   onClone?: (row: T) => void;
   onPrint?: (row: T) => void;
   onApprove?: (row: T) => void;
+  extraRowActions?: (row: T) => ReactNode;
+  compact?: boolean;
 }
 
 export default function TableActionButtons<T>({
@@ -26,12 +29,19 @@ export default function TableActionButtons<T>({
   onClone,
   onPrint,
   onApprove,
+  extraRowActions,
+  compact = false,
 }: TableActionButtonsProps<T>) {
   return (
     <div
-      className="inline-flex items-center gap-1 pl-8 pr-2 py-1 bg-gradient-to-l from-white via-white/95 to-transparent dark:from-slate-900 dark:via-slate-900/95 dark:to-transparent"
+      className={
+        compact
+          ? "inline-flex items-center gap-0.5 px-1 py-0.5"
+          : "inline-flex items-center gap-1 pl-8 pr-2 py-1 bg-gradient-to-l from-white via-white/95 to-transparent dark:from-slate-900 dark:via-slate-900/95 dark:to-transparent"
+      }
       onClick={(e) => e.stopPropagation()}
     >
+      {extraRowActions?.(row)}
       {onView && (
         <button
           type="button"

@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.ProjectMaster;
+using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.ProjectMaster;
 using System;
 using System.Collections;
@@ -28,7 +28,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
         #endregion
 
         #region Public Method
-        public List<Department> Search(string parameterString, string connectionString)
+        public List<Department> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -38,6 +38,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 parameter.CommandType = CommandType.StoredProcedure;
                 parameter.AddParam("@pDepartmentID", 0);
                 parameter.AddParam("@pIsActive", -1);
+                parameter.AddParam("@pSourceFormId", sourceFormId);
                 context.FillDataTable(connectionString, dtDepartmentSearch, parameter);
                 return dtDepartmentSearch.ConvertToList<Department>();
             }
@@ -91,14 +92,26 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 {
                     parameter.AddParam("@pUpdateBy", entryUserMasterId, DbType.Decimal);
                 }
+                parameter.AddParam("@pSourceFormId", department.SourceFormId > 0 ? department.SourceFormId : 7, DbType.Int64);
                 
 
-                //parameter.AddParam("@returnValue", 0, DbType.Decimal, ParameterDirection.Output);
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
-                //if (arrayList != null && arrayList.Count > 0)
-                //{
-                //    department.DepartmentID = Convert.ToDecimal(arrayList[0]);
-                //}
+                if (department.DepartmentID == 0)
+                {
+                    if (arrayList != null && arrayList.Count > 0 && decimal.TryParse(arrayList[0]?.ToString(), out var insertedId) && insertedId > 0)
+                    {
+                        department.DepartmentID = insertedId;
+                    }
+                    else
+                    {
+                        var created = Search("", connectionString, department.SourceFormId > 0 ? department.SourceFormId : 7)?
+                            .FirstOrDefault(x => string.Equals(x.DepartmentName?.Trim(), department.DepartmentName?.Trim(), StringComparison.OrdinalIgnoreCase));
+                        if (created != null && created.DepartmentID > 0)
+                        {
+                            department.DepartmentID = created.DepartmentID;
+                        }
+                    }
+                }
                 return department.DepartmentID;
             }
             catch (Exception)

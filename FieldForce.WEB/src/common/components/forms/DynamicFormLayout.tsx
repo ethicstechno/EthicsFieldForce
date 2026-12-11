@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ControlSettingItem } from "../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import DynamicFormField, { type FieldDefinition } from "./DynamicFormField";
 import FormAccordionSection from "./FormAccordionSection";
+import CreatableContactSelect from "./CreatableContactSelect";
+import type { AccountMasterContact } from "../../../modules/operations/partyDealer/services/PartyDealerService";
 import { evaluateMandatoryCondition } from "../../utils/udfValidationUtils";
 import { useAuth } from "../../hooks/useAuth";
-import { apiRequest } from "../../../api/httpClient";
-import { API_CONFIG } from "../../config/api.config";
+import {
+  extractCriteriaDependencies,
+  parseStaticDropdownOptions,
+  useDropdownOptions,
+} from "../../hooks/useDropdownOptions";
 
 interface DynamicFormLayoutProps {
   settings: ControlSettingItem[];
@@ -17,16 +22,19 @@ interface DynamicFormLayoutProps {
   sectionGridClass?: string;
   optionsOverrides?: Record<string, { label: string; value: string | number }[]>;
   requiredOverrides?: Record<string, boolean>;
+  extraTabs?: Array<{ label: string; badge?: number; content: ReactNode }>;
+  externalContacts?: AccountMasterContact[];
+  onContactAdded?: (contact: AccountMasterContact) => void;
 }
 
-function mapControlType(controlType: string): FieldDefinition["type"] {
+function mapControlType(controlType: string, dataType?: string | null): FieldDefinition["type"] {
   const lower = (controlType || "").trim().toLowerCase();
   if (lower === "checkbox" || lower === "boolean") return "checkbox";
   if (lower === "switch" || lower === "toggle") return "toggle";
   if (lower === "number" || lower === "numeric" || lower === "decimal" || lower === "integer") return "number";
   if (lower === "textarea" || lower === "multiline") return "textarea";
-  if (lower === "date") return "date";
-  if (lower === "datetime") return "datetime";
+  if (lower === "date" || lower === "datepicker") return "date";
+  if (lower === "datetime" || lower === "datetimepicker") return "datetime";
   if (lower === "time") return "time";
   if (lower === "dropdown" || lower === "select") return "select";
   if (lower === "multipledropdown" || lower === "multiselect") return "multiselect";
@@ -36,84 +44,11 @@ function mapControlType(controlType: string): FieldDefinition["type"] {
   if (lower === "password") return "password";
   if (lower === "fileupload" || lower === "file" || lower === "image") return "file";
   if (lower === "button") return "button";
+  if (!lower || lower === "textbox" || lower === "text") {
+    const dt = (dataType || "").trim().toLowerCase();
+    if (dt === "date" || dt === "datetime") return "date";
+  }
   return "text";
-}
-
-type OptionItem = { label: string; value: string | number };
-const lookupCache = new Map<string, OptionItem[]>();
-
-function unwrapArray(res: unknown): Record<string, unknown>[] {
-  if (Array.isArray(res)) return res as Record<string, unknown>[];
-  if (res && typeof res === "object" && "data" in res && Array.isArray((res as { data?: unknown }).data)) {
-    return (res as { data: Record<string, unknown>[] }).data;
-  }
-  return [];
-}
-
-async function fetchLookupOptions(source: string, userId = 0): Promise<OptionItem[]> {
-  const key = source.trim();
-  if (!key) return [];
-  const cacheKey = `${key}:${userId}`;
-  if (lookupCache.has(cacheKey)) return lookupCache.get(cacheKey)!;
-
-  const lower = key.toLowerCase();
-  let items: OptionItem[] = [];
-  try {
-    if (lower === "city") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/UserProfile/GetCityList", { method: "POST", body: { stateId: 0 } }));
-      items = list.map((r) => ({ value: Number(r.cityId ?? r.cityID ?? 0), label: String(r.cityName ?? "") }));
-    } else if (lower === "country") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/UserProfile/GetCountryList", { method: "POST", body: { countryId: 0 } }));
-      items = list.map((r) => ({ value: Number(r.countryId ?? r.countryID ?? 0), label: String(r.countryName ?? "") }));
-    } else if (lower === "state") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/UserProfile/GetStateList", { method: "POST", body: { countryId: 0 } }));
-      items = list.map((r) => ({ value: Number(r.stateId ?? r.stateID ?? 0), label: String(r.stateName ?? "") }));
-    } else if (lower === "zone") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/UserProfile/GetZoneList", { method: "POST", body: { zoneId: 0 } }));
-      items = list.map((r) => ({ value: Number(r.zoneId ?? r.zoneID ?? 0), label: String(r.zoneName ?? "") }));
-    } else if (lower === "users") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/UserProfile/GetUserList", { method: "POST", body: { userId } }));
-      items = list.map((r) => ({ value: Number(r.userId ?? 0), label: String(r.userName ?? "") }));
-    } else if (lower === "category") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/CategoryMaster/GetCategoryMasterList", { method: "POST", body: { categoryMasterId: 0, applicableFormName: "" } }));
-      items = list.map((r) => ({ value: Number(r.categoryMasterId ?? 0), label: String(r.categoryName ?? "") }));
-    } else if (lower === "partydealer") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/AccountMaster/GetPartyDealerList", { method: "POST", body: { userId } }));
-      items = list.map((r) => ({ value: Number(r.accountMasterId ?? 0), label: String(r.accountName ?? "") }));
-    } else if (lower === "company") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/CompanyMaster/CompanyMasterGet", { method: "POST", body: { companyMasterId: 0, userId, parameterString: "" } }));
-      items = list.map((r) => ({ value: Number(r.companyMasterId ?? 0), label: String(r.companyName ?? "") }));
-    } else if (lower === "branch") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/BranchMaster/BranchMasterGet", { method: "POST", body: { branchMasterId: 0, userId, parameterString: "" } }));
-      items = list.map((r) => ({ value: Number(r.branchMasterId ?? 0), label: String(r.branchName ?? "") }));
-    } else if (lower === "division") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/DivisionMaster/DivisionMasterGet", { method: "POST", body: { divisionMasterId: 0, userId, parameterString: "" } }));
-      items = list.map((r) => ({ value: Number(r.divisionMasterId ?? 0), label: String(r.divisionName ?? "") }));
-    } else if (lower === "leavetype") {
-      const list = unwrapArray(await apiRequest<unknown>("/api/Attendance/LeaveTypeGet", { method: "POST", body: { userId } }));
-      items = list.map((r) => ({
-        value: Number(r.ddmLeaveTypeId ?? r.categoryMasterId ?? r.keyId ?? r.id ?? 0),
-        label: String(r.leaveTypeName ?? r.categoryName ?? r.keyName ?? r.name ?? ""),
-      }));
-    } else if (["department", "designation", "vehicletype", "expensetype", "productgroup", "userrole", "usercategorygrade"].includes(lower)) {
-      const list = unwrapArray(await apiRequest<unknown>(`${API_CONFIG.apiPrefix}/${key}/get`));
-      items = list.map((r) => {
-        const idKey = Object.keys(r).find((k) => k.toLowerCase().endsWith("id")) || "id";
-        const nameKey = Object.keys(r).find((k) => k.toLowerCase().endsWith("name")) || "name";
-        return { value: Number(r[idKey] ?? 0), label: String(r[nameKey] ?? "") };
-      });
-    } else {
-      const list = unwrapArray(await apiRequest<unknown>(`${API_CONFIG.apiPrefix}/dropdownmasterdetails/get?dropdownName=${encodeURIComponent(key)}&parameterString=`));
-      items = list.map((r) => ({
-        value: Number(r.dropdownMasterDetailsId ?? r.dropdownKeyId ?? 0) || String(r.dropdownKeyId ?? ""),
-        label: String(r.dropdownValue ?? ""),
-      }));
-    }
-  } catch {
-    items = [];
-  }
-  lookupCache.set(cacheKey, items);
-  return items;
 }
 
 const COL_SPAN_MAP: Record<number, string> = {
@@ -136,33 +71,6 @@ function getGridColClass(columnWidth: number): string {
   return COL_SPAN_MAP[clamped] || "md:col-span-4";
 }
 
-function parseFieldOptions(field: ControlSettingItem): { label: string; value: string | number }[] {
-  const jsonSource =
-    field.lookupValuesJson ||
-    (field.lookupQuery && field.lookupQuery.trim().startsWith("[") ? field.lookupQuery : "");
-  if (jsonSource) {
-    try {
-      const parsed = JSON.parse(jsonSource) as Array<{ value?: unknown; label?: unknown }>;
-      if (Array.isArray(parsed)) {
-        return parsed.map((p) => ({
-          value: String(p.value ?? ""),
-          label: String(p.label ?? p.value ?? ""),
-        }));
-      }
-    } catch {
-      // ignore invalid JSON
-    }
-  }
-  if (field.lookupOptions) {
-    return field.lookupOptions
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((opt) => ({ value: opt, label: opt }));
-  }
-  return [];
-}
-
 function getFormValue(formData: Record<string, unknown>, key: string): unknown {
   if (formData[key] !== undefined) return formData[key];
   const lower = key.toLowerCase();
@@ -180,6 +88,9 @@ export default function DynamicFormLayout({
   sectionGridClass,
   optionsOverrides,
   requiredOverrides,
+  extraTabs = [],
+  externalContacts,
+  onContactAdded,
 }: DynamicFormLayoutProps) {
   const { user } = useAuth();
   const userId = Number((user as Record<string, unknown> | null)?.userID ?? (user as Record<string, unknown> | null)?.userId ?? 0);
@@ -200,28 +111,48 @@ export default function DynamicFormLayout({
         set.add(item.tabName.trim());
       }
     }
-    return Array.from(set);
-  }, [visibleFields, sectionFilter]);
+    const base = Array.from(set);
+    for (const et of extraTabs) {
+      if (et.label && !base.includes(et.label)) {
+        base.push(et.label);
+      }
+    }
+    return base;
+  }, [visibleFields, sectionFilter, extraTabs]);
 
   const [activeTab, setActiveTab] = useState<string>("");
   const currentTab = activeTab && tabs.includes(activeTab) ? activeTab : tabs[0] ?? "";
-  const [dynamicLookups, setDynamicLookups] = useState<Record<string, OptionItem[]>>({});
+  const { optionsMap, fetchSources } = useDropdownOptions();
+
+  const lookupFields = useMemo(
+    () =>
+      visibleFields.filter(
+        (f) =>
+          Boolean(f.lookupSource?.trim()) ||
+          (Boolean(f.lookupQuery?.trim()) && !f.lookupQuery?.trim().startsWith("["))
+      ),
+    [visibleFields]
+  );
+
+  // Track values of SearchCriteria parent dependencies so cascading dropdowns auto-reload
+  const criteriaDepSignature = useMemo(() => {
+    const depKeys = new Set<string>();
+    for (const f of lookupFields) {
+      for (const dep of extractCriteriaDependencies(f.searchCriteria)) {
+        depKeys.add(dep);
+      }
+    }
+    return Array.from(depKeys)
+      .sort()
+      .map((k) => `${k}=${String(getFormValue(formData, k) ?? "")}`)
+      .join("|");
+  }, [lookupFields, formData]);
 
   useEffect(() => {
-    const sources = Array.from(
-      new Set(
-        visibleFields
-          .map((f) => f.lookupSource?.trim())
-          .filter((s): s is string => Boolean(s))
-      )
-    );
-    sources.forEach((src) => {
-      if (dynamicLookups[src]) return;
-      void fetchLookupOptions(src, userId).then((opts) => {
-        setDynamicLookups((prev) => ({ ...prev, [src]: opts }));
-      });
-    });
-  }, [visibleFields, dynamicLookups, userId]);
+    if (lookupFields.length === 0) return;
+    void fetchSources(lookupFields, formData, userId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookupFields, criteriaDepSignature, userId]);
 
   const groupedSections = useMemo(() => {
     const tabFiltered =
@@ -249,6 +180,59 @@ export default function DynamicFormLayout({
           ? requiredOverrides[field.fieldName]
           : baseRequired;
       const overrideOpts = optionsOverrides?.[field.fieldName];
+      const fieldKey = field.fieldName;
+      const sourceKey = field.lookupSource?.trim() ?? "";
+      const dynamicOpts = optionsMap[fieldKey] ?? (sourceKey ? optionsMap[sourceKey] : undefined);
+      const hasLookup =
+        Boolean(sourceKey) ||
+        Boolean(field.lookupQuery?.trim()) ||
+        Boolean(field.lookupOptions?.trim()) ||
+        Boolean(field.lookupValuesJson?.trim()) ||
+        Boolean(overrideOpts?.length);
+      const baseType = mapControlType(field.controlType, field.dataType);
+      const resolvedType =
+        hasLookup && (baseType === "text" || baseType === "number") ? "select" : baseType;
+      const lowerFieldName = field.fieldName.toLowerCase();
+      if (lowerFieldName === "contactpersonname" || lowerFieldName === "architectname") {
+        const hasDistributorKey = Object.keys(formData).some(
+          (k) => k.toLowerCase() === "distributoraccountmasterid"
+        );
+        const targetAccountId =
+          lowerFieldName === "architectname" && hasDistributorKey
+            ? Number(getFormValue(formData, "distributorAccountMasterId") ?? 0)
+            : Number(getFormValue(formData, "accountMasterId") ?? 0);
+        const valStr = String(getFormValue(formData, field.fieldName) ?? field.defaultValue ?? "");
+        return (
+          <div
+            key={field.controlSettingMasterId || field.controlSettingClientId || field.fieldName}
+            className={getGridColClass(field.columnWidth)}
+          >
+            <div className="flex flex-col gap-1 w-full">
+              <label className="text-[12px] font-semibold text-gray-700 dark:text-slate-300 flex items-center gap-1">
+                <span>{field.fieldCaption || field.fieldName}</span>
+                {isRequired && <span className="text-red-500">*</span>}
+              </label>
+              <CreatableContactSelect
+                accountMasterId={targetAccountId}
+                value={valStr}
+                disabled={isViewMode || !field.isEditable}
+                placeholder={`Select or enter ${field.fieldCaption || field.fieldName}`}
+                userId={userId}
+                externalContacts={lowerFieldName === "contactpersonname" ? externalContacts : undefined}
+                onContactAdded={onContactAdded}
+                onSelectContact={(name, contact) => {
+                  onChange(field.fieldName, name);
+                  if (lowerFieldName === "contactpersonname") {
+                    if (contact?.phone) onChange("contactPersonPhoneNo", contact.phone);
+                    if (contact?.email) onChange("contactPersonEmail", contact.email);
+                  }
+                }}
+              />
+            </div>
+          </div>
+        );
+      }
+
       return (
         <div
           key={field.controlSettingMasterId || field.controlSettingClientId || field.fieldName}
@@ -258,14 +242,17 @@ export default function DynamicFormLayout({
             field={{
               name: field.fieldName,
               label: field.fieldCaption || field.fieldName,
-              type: mapControlType(field.controlType),
+              type: resolvedType,
               required: isRequired,
-              placeholder: `Enter ${field.fieldCaption || field.fieldName}`,
+              maxLength: field.maxLength && field.maxLength > 0 ? Number(field.maxLength) : undefined,
+              placeholder: resolvedType === "select"
+                ? `Select ${field.fieldCaption || field.fieldName}`
+                : `Enter ${field.fieldCaption || field.fieldName}`,
               options: overrideOpts
                 ? overrideOpts
-                : field.lookupSource && dynamicLookups[field.lookupSource.trim()]?.length
-                  ? dynamicLookups[field.lookupSource.trim()]
-                  : parseFieldOptions(field),
+                : dynamicOpts && dynamicOpts.length > 0
+                  ? dynamicOpts
+                  : parseStaticDropdownOptions(field),
             }}
             value={getFormValue(formData, field.fieldName) ?? field.defaultValue ?? ""}
             disabled={isViewMode || !field.isEditable}
@@ -275,29 +262,55 @@ export default function DynamicFormLayout({
       );
     });
 
+  const activeExtraTab = extraTabs.find((t) => t.label === currentTab);
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {tabs.length > 1 && (
-        <div className="flex flex-wrap gap-1.5 border-b border-line dark:border-slate-800 pb-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setActiveTab(tab)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                currentTab === tab
-                  ? "bg-primary text-white shadow-sm"
-                  : "bg-slate-100 dark:bg-slate-800 text-secondary-body dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
+        <div className="border-b border-primary/80 dark:border-sky-500/70">
+          <div className="-mb-px px-3 sm:px-4 pt-1 flex flex-nowrap sm:flex-wrap items-end gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+            {tabs.map((tab) => {
+              const isActive = currentTab === tab;
+              const extra = extraTabs.find((t) => t.label === tab);
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActiveTab(tab)}
+                  className={`relative shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 text-xs rounded-t-xl inline-flex items-center gap-1.5 transition ${isActive
+                    ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-white font-bold border-t border-l border-r border-primary/80 dark:border-sky-500/70 pb-[9px] z-10"
+                    : "bg-transparent text-gray-600 dark:text-slate-300 font-semibold border-t border-l border-r border-transparent hover:text-primary"
+                    }`}
+                >
+                {isActive && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -left-[10px] bottom-0 w-[10px] h-[10px] rounded-br-[10px] border-b border-r border-primary/80 dark:border-sky-500/70 shadow-[3px_3px_0_0_#ffffff] dark:shadow-[3px_3px_0_0_#0f172a]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-[10px] bottom-0 w-[10px] h-[10px] rounded-bl-[10px] border-b border-l border-primary/80 dark:border-sky-500/70 shadow-[-3px_3px_0_0_#ffffff] dark:shadow-[-3px_3px_0_0_#0f172a]"
+                    />
+                  </>
+                )}
+                <span>{tab}</span>
+                {extra?.badge !== undefined && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-primary/10 text-primary font-semibold">
+                    {extra.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          </div>
         </div>
       )}
 
-      {hideAccordion ? (
-        <div className="space-y-3">
+      {activeExtraTab ? (
+        activeExtraTab.content
+      ) : hideAccordion ? (
+        <div className="space-y-2">
           {groupedSections.map(([sectionName, fields]) => (
             <div key={sectionName} className="grid grid-cols-1 md:grid-cols-12 gap-3">
               {renderFieldGrid(fields)}
@@ -305,7 +318,7 @@ export default function DynamicFormLayout({
           ))}
         </div>
       ) : (
-        <div className={sectionGridClass || "space-y-4"}>
+        <div className={sectionGridClass || "space-y-2"}>
           {groupedSections.map(([sectionName, fields], idx) => (
             <FormAccordionSection key={sectionName} title={sectionName} defaultOpen={idx < 4}>
               {renderFieldGrid(fields)}

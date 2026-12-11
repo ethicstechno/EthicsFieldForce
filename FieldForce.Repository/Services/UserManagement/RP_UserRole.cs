@@ -84,6 +84,13 @@ namespace FieldForceWeb.Repository.Services.UserManagement
                 parameter.AddParam("@pRoleID", userRole.RoleId, DbType.Decimal);
                 parameter.AddParam("@pRoleName", userRole.RoleName);
                 parameter.AddParam("@pIsActive", userRole.IsActive);
+                parameter.AddParam("@pUserTypeId", userRole.UserTypeId > 0 ? userRole.UserTypeId : 1, DbType.Int64);
+                parameter.AddParam("@pDefaultDashboardFormId", userRole.DefaultDashboardFormId, DbType.Decimal);
+                parameter.AddParam("@pMobileFavoriteMenuIds", userRole.MobileFavoriteMenuIds ?? string.Empty);
+                if (userRole.ClientId.HasValue)
+                    parameter.AddParam("@pClientId", userRole.ClientId.Value, DbType.Int64);
+                if (userRole.SourceFormId.HasValue)
+                    parameter.AddParam("@pSourceFormId", userRole.SourceFormId.Value, DbType.Int64);
 
                 if (userRole.RoleId == 0)
                 {
@@ -175,6 +182,20 @@ namespace FieldForceWeb.Repository.Services.UserManagement
                 parameter.AddParam("@allowView", userRole.AllowView, DbType.Boolean);
                 parameter.AddParam("@menuType", userRole.MenuType, DbType.Boolean);
                 parameter.AddParam("@allowPrint", userRole.AllowPrint, DbType.Boolean);
+                parameter.AddParam("@canAmend", userRole.CanAmend, DbType.Boolean);
+                parameter.AddParam("@canViewAllData", userRole.CanViewAllData, DbType.Boolean);
+                parameter.AddParam("@canViewOwnData", userRole.CanViewOwnData, DbType.Boolean);
+                parameter.AddParam("@canViewTeamData", userRole.CanViewTeamData, DbType.Boolean);
+                parameter.AddParam("@canClone", userRole.CanClone, DbType.Boolean);
+                parameter.AddParam("@canShare", userRole.CanShare, DbType.Boolean);
+                parameter.AddParam("@canImport", userRole.CanImport, DbType.Boolean);
+                parameter.AddParam("@canExport", userRole.CanExport, DbType.Boolean);
+                parameter.AddParam("@canCustomizeColumns", userRole.CanCustomizeColumns, DbType.Boolean);
+                parameter.AddParam("@canCustomizeLayout", userRole.CanCustomizeLayout, DbType.Boolean);
+                parameter.AddParam("@canUploadAttachment", userRole.CanUploadAttachment, DbType.Boolean);
+                parameter.AddParam("@canDeleteAttachment", userRole.CanDeleteAttachment, DbType.Boolean);
+                parameter.AddParam("@canCreateActivity", userRole.CanCreateActivity, DbType.Boolean);
+                parameter.AddParam("@canCreateTask", userRole.CanCreateTask, DbType.Boolean);
                 parameter.AddParam("@pReturnValue", 0, DbType.Decimal, ParameterDirection.Output);
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
                 if (arrayList != null && arrayList.Count > 0)
@@ -188,6 +209,46 @@ namespace FieldForceWeb.Repository.Services.UserManagement
                 throw;
             }
             return userRole.UserRoleDetailsId;
+        }
+
+        public List<UserRoleDataAccessItem> GetDataAccess(decimal userRoleId, int referenceTableId, string connectionString)
+        {
+            try
+            {
+                DataTable dt = new DataTable();
+                Parameter parameter = new Parameter();
+                parameter.CommandText = "spUserRoleDataAccess_Get";
+                parameter.CommandType = CommandType.StoredProcedure;
+                parameter.AddParam("@pUserRoleId", userRoleId, DbType.Decimal);
+                parameter.AddParam("@pReferenceTableId", referenceTableId, DbType.Int32);
+                context.FillDataTable(connectionString, dt, parameter);
+                return dt.ConvertToList<UserRoleDataAccessItem>();
+            }
+            catch (Exception ex)
+            {
+                ExceptionLog.WriteErrorLog(ex);
+                return new List<UserRoleDataAccessItem>();
+            }
+        }
+
+        public void SaveDataAccess(decimal userRoleId, int referenceTableId, string recordIds, decimal createdBy, string connectionString)
+        {
+            try
+            {
+                Parameter parameter = new Parameter();
+                parameter.CommandText = "spUserRoleDataAccess_Save";
+                parameter.CommandType = CommandType.StoredProcedure;
+                parameter.AddParam("@pUserRoleId", userRoleId, DbType.Decimal);
+                parameter.AddParam("@pReferenceTableId", referenceTableId, DbType.Int32);
+                parameter.AddParam("@pRecordIds", recordIds ?? string.Empty);
+                parameter.AddParam("@pCreatedBy", Convert.ToInt64(createdBy), DbType.Int64);
+                context.ExecuteNonQuery(connectionString, parameter);
+            }
+            catch (Exception ex)
+            {
+                ExceptionLog.WriteErrorLog(ex);
+                throw;
+            }
         }
         #endregion
     }

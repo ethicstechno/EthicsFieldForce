@@ -1,20 +1,21 @@
 import { apiRequest } from "../../../../api/httpClient";
 import type { UserRolesRequest } from "../types/UserRoles.types";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 export const userRolesList = () =>
-  apiRequest<unknown>("/api/v1/userrole/get");
+  apiRequest<unknown>(API_ENDPOINTS.USER_ROLE_GET);
 
 export const userRolesGetById = (id: number) =>
-  apiRequest<unknown>(`/api/v1/userrole/view/${id}`);
+  apiRequest<unknown>(`${API_ENDPOINTS.USER_ROLE_VIEW}/${id}`);
 
 export const userRolesInsertUpdate = (payload: UserRolesRequest) =>
-  apiRequest<unknown>("/api/v1/userrole/insertupdate", {
+  apiRequest<unknown>(API_ENDPOINTS.USER_ROLE_SAVE, {
     method: "POST",
     body: payload,
   });
 
 export const userRolesDelete = (id: number) =>
-  apiRequest<unknown>("/api/v1/userrole/delete", {
+  apiRequest<unknown>(API_ENDPOINTS.USER_ROLE_DELETE, {
     method: "POST",
     body: { id },
   });

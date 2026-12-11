@@ -6,13 +6,14 @@ import DynamicFormField, { type FieldDefinition } from "../../../../common/compo
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
-import { buildUdfSqlPayload } from "../../../../common/utils/udfValueConvert";
+import { buildUdfSqlPayload, loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import { useAuth } from "../../../../common/hooks/useAuth";
 import { apiRequest } from "../../../../api/httpClient";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { expenseGetById, expenseInsertUpdate } from "../services/ExpenseService";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 interface AddExpenseProps {
   isOpen: boolean;
   onClose: () => void;
@@ -21,7 +22,10 @@ interface AddExpenseProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const getTodayISO = () => {
@@ -60,7 +64,7 @@ const DEFAULT_FORM: Record<string, unknown> = {
   remarks: "",
 };
 
-const FALLBACK_FIELDS: FieldDefinition[] = [{"name":"expenseTypeName","label":"Expense Type","type":"text","required":true},{"name":"expenseAmount","label":"Amount","type":"number","required":true},{"name":"remarks","label":"Remarks","type":"textarea"}];
+const FALLBACK_FIELDS: FieldDefinition[] = [{ "name": "expenseTypeName", "label": "Expense Type", "type": "text", "required": true }, { "name": "expenseAmount", "label": "Amount", "type": "number", "required": true }, { "name": "remarks", "label": "Remarks", "type": "textarea" }];
 
 export default function AddExpense({
   isOpen,
@@ -70,7 +74,10 @@ export default function AddExpense({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 207,
 }: AddExpenseProps) {
   const { user } = useAuth();
   const userId = Number((user as Record<string, unknown> | null)?.userID ?? (user as Record<string, unknown> | null)?.userId ?? 0);
@@ -97,27 +104,35 @@ export default function AddExpense({
       });
     }
     setLoading(true);
-    expenseGetById(recordIdToEdit, userId)
-      .then((res) => {
+    Promise.all([
+      expenseGetById(recordIdToEdit, userId),
+      loadHeaderUdfValues({
+        tableName: "tblExpense",
+        keyColumnName: "ExpenseId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (Array.isArray(res) && res.length > 0 && typeof res[0] === "object" && res[0] !== null) {
           const row = res[0] as Record<string, unknown>;
-          setFormData({ ...row, expenseDate: normalizeExpenseDate(row.expenseDate) });
+          setFormData({ ...row, expenseDate: normalizeExpenseDate(row.expenseDate), ...udfValues });
         } else if (res && typeof res === "object" && "data" in res) {
           const payload = (res as { data?: unknown }).data;
           if (payload && typeof payload === "object") {
             const row = payload as Record<string, unknown>;
-            setFormData({ ...row, expenseDate: normalizeExpenseDate(row.expenseDate) });
+            setFormData({ ...row, expenseDate: normalizeExpenseDate(row.expenseDate), ...udfValues });
           }
         } else if (res && typeof res === "object") {
           const row = res as Record<string, unknown>;
-          setFormData({ ...row, expenseDate: normalizeExpenseDate(row.expenseDate) });
+          setFormData({ ...row, expenseDate: normalizeExpenseDate(row.expenseDate), ...udfValues });
         }
       })
       .catch(() => {
         if (!selectedRow) onSaveError("Failed to load Expense Management details");
       })
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, selectedRow, userId, onSaveError]);
+  }, [isOpen, recordIdToEdit, selectedRow, userId, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => {
@@ -149,7 +164,7 @@ export default function AddExpense({
         if (cached) {
           applyExpenseTypeMeta(cached);
         } else {
-          void apiRequest<Record<string, unknown>[]>("/api/Expense/GetExpenseTypeList", {
+          void apiRequest<Record<string, unknown>[]>(API_ENDPOINTS.EXPENSE_TYPE_LIST, {
             method: "POST",
             body: { userId, cityId, expenseDate },
           }).then((res) => {
@@ -200,7 +215,10 @@ export default function AddExpense({
         expenseAmount: toNum(formData.expenseAmount),
         mapKm: toNum(formData.mapKm),
         actualKm: toNum(formData.actualKm),
+        statusId: toNum(formData.statusId) || 1,
+        createBy: String(formData.createBy || userId || ""),
         expenseDate: normalizeExpenseDate(formData.expenseDate),
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 207,
       };
       const udfPayload = buildUdfSqlPayload(addSettings, normalizedForm);
       const submitBody = udfPayload.hasUdf ? { ...normalizedForm, ...udfPayload, userId } : { ...normalizedForm, userId };
@@ -210,8 +228,29 @@ export default function AddExpense({
         message?: string;
         success?: boolean;
         returnMessage?: string;
+        expenseId?: number;
+        data?: unknown;
       };
       if (res.code === 200 || res.success === true) {
+        const savedId = Number(
+          res.expenseId ??
+            (res.data && typeof res.data === "object"
+              ? (res.data as Record<string, unknown>).expenseId
+              : res.data) ??
+            normalizedForm.expenseId ??
+            recordIdToEdit ??
+            0
+        );
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "tblExpense",
+            keyColumnName: "ExpenseId",
+            keyId: savedId,
+            settings: addSettings,
+            formData: normalizedForm,
+            userId,
+          });
+        }
         onSaveSuccess(res.message || res.returnMessage || "Expense Management saved successfully");
       } else {
         onSaveError(res.message || res.returnMessage || "Failed to save Expense Management");
@@ -227,6 +266,9 @@ export default function AddExpense({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -259,7 +301,7 @@ export default function AddExpense({
           Loading...
         </div>
       ) : (
-        <form id="add-expense-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-expense-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout
               settings={addSettings}

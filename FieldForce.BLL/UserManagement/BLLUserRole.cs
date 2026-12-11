@@ -61,6 +61,7 @@ namespace FieldForceWeb.BLL.UserManagement
                 if (UserRoles != null && (UserRoles.RoleId > 0 || isNewEntry))
                 {
                     UserRoles.UserRoleDetails = newMenu.Where(o => o.ParentId > 0).ToList();
+                    UserRoles.UserRoleDataAccess = oRP_UserRole.GetDataAccess(uniqueId, 101, connectionString);
                     statusCode.Data = UserRoles;
                     statusCode.Message = MessageResources.Success;
                     statusCode.Code = (int)HttpStatusCode.OK;
@@ -181,16 +182,34 @@ namespace FieldForceWeb.BLL.UserManagement
                     if (userRole.UserRoleDetails != null && userRole.UserRoleDetails.Count > 0)
                     {
                         oRP_UserRole.DeleteAllUserRoleDetails(userRole.RoleId, connectionString);
-                        foreach (var item in userRole.UserRoleDetails.Where(o => o.AllowView || o.AllowDelete || o.AllowRights || o.AllowAdd || o.AllowEdit || o.AllowPrint).ToList())
+                        Func<UserRoleDetails, bool> hasAnyPerm = o =>
+                            o.AllowView || o.AllowDelete || o.AllowRights || o.AllowAdd || o.AllowEdit || o.AllowPrint ||
+                            o.CanAmend || o.CanViewAllData || o.CanViewOwnData || o.CanViewTeamData ||
+                            o.CanClone || o.CanShare || o.CanImport || o.CanExport ||
+                            o.CanCustomizeColumns || o.CanCustomizeLayout || o.CanUploadAttachment ||
+                            o.CanDeleteAttachment || o.CanCreateActivity || o.CanCreateTask;
+
+                        foreach (var item in userRole.UserRoleDetails.Where(hasAnyPerm).ToList())
                         {
                             if (item.ParentId == 0 || item.ParentId == 1)
                             {
-                                var childAllow = userRole.UserRoleDetails.Where(o => (o.AllowView || o.AllowDelete || o.AllowRights || o.AllowAdd || o.AllowEdit || o.AllowPrint) && o.ParentId == item.FormId).Any();
+                                var childAllow = userRole.UserRoleDetails.Where(o => hasAnyPerm(o) && o.ParentId == item.FormId).Any();
                                 if (!childAllow)
                                     continue;
                             }
                             item.UserRoleId = userRole.RoleId;
                             item.UserRoleDetailsId = oRP_UserRole.InsertUpdate(item, connectionString);
+                        }
+                    }
+
+                    if (userRole.UserRoleDataAccess != null)
+                    {
+                        var grouped = userRole.UserRoleDataAccess
+                            .GroupBy(x => x.ReferenceTableId > 0 ? x.ReferenceTableId : 101);
+                        foreach (var grp in grouped)
+                        {
+                            var ids = string.Join(",", grp.Where(x => x.HasAccess).Select(x => x.ReferenceRecordId));
+                            oRP_UserRole.SaveDataAccess(userRole.RoleId, grp.Key, ids, entryUserMasterId, connectionString);
                         }
                     }
 

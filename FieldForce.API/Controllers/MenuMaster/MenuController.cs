@@ -19,6 +19,7 @@ namespace FieldForceWeb.API.Controllers.MenuMaster
         public string Controller { get; set; } = string.Empty;
         public string Action { get; set; } = string.Empty;
         public string Icon { get; set; } = string.Empty;
+        public string ImageSrc { get; set; } = string.Empty;
         public int DisplayRank { get; set; }
         public int MenuLevel { get; set; }
         public string MenuType { get; set; } = string.Empty;
@@ -95,6 +96,7 @@ namespace FieldForceWeb.API.Controllers.MenuMaster
                     Controller = m.Controller ?? string.Empty,
                     Action = m.Action ?? string.Empty,
                     Icon = m.Class ?? string.Empty,
+                    ImageSrc = m.ImageSrc ?? string.Empty,
                     DisplayRank = m.DisplayRank,
                     MenuLevel = m.MenuLevel,
                     MenuType = m.MenuType ?? string.Empty,
@@ -103,7 +105,9 @@ namespace FieldForceWeb.API.Controllers.MenuMaster
                     AllowEdit = m.AllowEdit,
                     AllowDelete = m.AllowDelete,
                     AllowPrint = m.AllowPrint,
-                    Children = BuildMenuTree(allMenus, m.FormId)
+                    Children = string.Equals(m.MenuType, "R", StringComparison.OrdinalIgnoreCase)
+                        ? new List<WebMenuItemDto>()
+                        : BuildMenuTree(allMenus, m.FormId)
                 })
                 .ToList();
         }

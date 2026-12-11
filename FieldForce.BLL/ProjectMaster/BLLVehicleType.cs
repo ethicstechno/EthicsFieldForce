@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.Common;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository;
@@ -60,7 +60,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
             }
             return statusCode;
         }
-        public StatusCode Search(string parameterString, string connectionString)
+        public StatusCode Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             StatusCode statusCode = new StatusCode();
             try
@@ -69,7 +69,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
                 //{
                 //    parameterString = string.Format("CM.VehicleTypeName  like '%{0}%'", parameterString);
                 //}
-                var dtVehicleType = oRP_VehicleType.Search(parameterString, connectionString);
+                var dtVehicleType = oRP_VehicleType.Search(parameterString, connectionString, sourceFormId);
                 if (dtVehicleType != null)
                 {
                     statusCode.Code = (int)HttpStatusCode.OK;
@@ -102,7 +102,8 @@ namespace FieldForceWeb.BLL.ProjectMaster
             try
             {
                 oRP_VehicleType = new RP_VehicleType(context);
-                var dtVehicleType = oRP_VehicleType.Search("", connectionString);
+                long effectiveSourceFormId = vehicleType.SourceFormId > 0 ? vehicleType.SourceFormId : 6;
+                var dtVehicleType = oRP_VehicleType.Search("", connectionString, effectiveSourceFormId);
                 int count = 0;
                 if (dtVehicleType != null)
                 {                    

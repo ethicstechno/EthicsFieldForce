@@ -27,4 +27,3 @@ export interface CategoryMasterItem {
 export interface ContinentMasterItem {
     continentName: string;
 }
-

@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.ASPAPIController;
 using FieldForceWeb.Model.Master;
 using FieldForceWeb.Repository.ServiceContracts.ASPAPIController;
@@ -76,6 +76,8 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pFilePath4", visit.FilePath4);
                 parameter.AddParam("@pParameterString", visit.ParameterString);
                 parameter.AddParam("@pArchitectName", visit.ArchitectName);
+                parameter.AddParam("@pSourceFormId", visit.SourceFormId > 0 ? visit.SourceFormId : 205, DbType.Int64);
+                parameter.AddParam("@pDayLogId", visit.DayLogId, DbType.Int64);
                 parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);
 
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
@@ -134,6 +136,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pStartDate", visit.StartDate.ToDateYYYYMMDD());
                 parameter.AddParam("@pEndDate", visit.EndDate.ToDateYYYYMMDD());
                 parameter.AddParam("@pParameterString", visit.ParameterString);
+                parameter.AddParam("@pSourceFormId", visit.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtVisitMasterDetails, parameter);
                 return dtVisitMasterDetails.ConvertToList<Visit>();
             }
@@ -156,6 +159,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pVisitId", visit.VisitId);
                 parameter.AddParam("@pUserId", visit.UserId, DbType.Int64);               
                 parameter.AddParam("@pParameterString", visit.ParameterString);
+                parameter.AddParam("@pSourceFormId", visit.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtVisitMasterDetails, parameter);
                 return dtVisitMasterDetails.ConvertToList<VisitListDetails>();                
             }
@@ -177,6 +181,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pVisitId", visit.VisitId);
                 parameter.AddParam("@pUserId", visit.UserId, DbType.Int64);
                 parameter.AddParam("@pParameterString", visit.ParameterString);
+                parameter.AddParam("@pSourceFormId", visit.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtVisitMasterDetails, parameter);
                 return dtVisitMasterDetails.ConvertToList<ListInquiry>();
             }
@@ -201,6 +206,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pStartDate", visit.StartDate.ToDateYYYYMMDD());
                 parameter.AddParam("@pEndDate", visit.EndDate.ToDateYYYYMMDD());
                 parameter.AddParam("@pParameterString", visit.ParameterString);
+                parameter.AddParam("@pSourceFormId", visit.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtVisitMasterDetails, parameter);
                 return dtVisitMasterDetails.ConvertToList<VisitReportListALL>();
             }

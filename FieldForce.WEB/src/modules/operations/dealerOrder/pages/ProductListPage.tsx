@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -39,8 +40,8 @@ export default function ProductListPage() {
   const { user } = useAuth();
   const userId = Number(
     (user as Record<string, unknown> | null)?.userID ??
-      (user as Record<string, unknown> | null)?.userId ??
-      0
+    (user as Record<string, unknown> | null)?.userId ??
+    0
   );
 
   const [products, setProducts] = useState<DealerProductItem[]>([]);
@@ -69,7 +70,7 @@ export default function ProductListPage() {
           setDefaults(raw);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setDefaultsLoaded(true));
   }, []);
 
@@ -115,7 +116,7 @@ export default function ProductListPage() {
         }
         setFilterGroups(groups);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [userId]);
 
   const getCartItem = (productId: number) =>
@@ -147,7 +148,7 @@ export default function ProductListPage() {
   };
 
   return (
-    <div className="space-y-3 pb-16">
+    <div className="space-y-2 pb-16">
       <PageHeaderSection
         title="Product List"
         subtitle="Browse catalog, set BOX/PCS quantities, and proceed to cart."
@@ -161,7 +162,7 @@ export default function ProductListPage() {
       />
 
       {/* Search & Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-sm p-3 flex items-center gap-2.5">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-sm p-2 flex items-center gap-2">
         <div className="relative flex-1">
           <FontAwesomeIcon
             icon={faMagnifyingGlass}
@@ -223,7 +224,7 @@ export default function ProductListPage() {
           No products found.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
           {products.map((prod) => {
             const cItem = getCartItem(prod.productId);
             const boxQty = cItem?.boxQty ?? 0;
@@ -233,7 +234,7 @@ export default function ProductListPage() {
             return (
               <div
                 key={prod.productId}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-sm p-4 flex flex-col justify-between gap-3 hover:border-primary/40 transition"
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-sm p-2 flex flex-col justify-between gap-3 hover:border-primary/40 transition"
               >
                 <div className="flex flex-col items-center">
                   <div className="w-20 h-16 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden mb-2">
@@ -334,7 +335,7 @@ export default function ProductListPage() {
       )}
 
       {/* Pagination */}
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-2 pr-16 pb-2">
         <button
           type="button"
           disabled={pageNo <= 1}
@@ -359,88 +360,93 @@ export default function ProductListPage() {
       </div>
 
       {/* Floating Cart Button */}
-      <button
-        type="button"
-        onClick={() => navigate("/dealer-order/cart")}
-        className="fixed bottom-6 right-6 z-30 w-12 h-12 rounded-full bg-purple-600 hover:bg-purple-700 text-white shadow-xl flex items-center justify-center transition transform hover:scale-105"
-        title="View Product Cart"
-      >
-        <FontAwesomeIcon icon={faCartShopping} className="text-base" />
-        {cart.length > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-cyan-500 text-white text-[10px] font-bold flex items-center justify-center shadow">
-            {cart.length}
-          </span>
-        )}
-      </button>
+      {createPortal(
+        <button
+          type="button"
+          onClick={() => navigate("/dealer-order/cart")}
+          className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-purple-600 hover:bg-purple-700 text-white shadow-xl flex items-center justify-center transition transform hover:scale-105"
+          title="View Product Cart"
+        >
+          <FontAwesomeIcon icon={faCartShopping} className="text-base" />
+          {cart.length > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-cyan-500 text-white text-[10px] font-bold flex items-center justify-center shadow">
+              {cart.length}
+            </span>
+          )}
+        </button>,
+        document.body
+      )}
 
       {/* Filter Drawer */}
-      {filterOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div className="fixed inset-0 bg-black/30" onClick={() => setFilterOpen(false)} />
-          <div className="relative z-10 w-full max-w-sm bg-white dark:bg-slate-900 h-full shadow-2xl border-l border-line dark:border-slate-800 flex flex-col">
-            <div className="px-4 py-3 border-b border-line dark:border-slate-800 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-secondary dark:text-white">Filter Products</h3>
-              <button
-                type="button"
-                onClick={() => setFilterOpen(false)}
-                className="p-1.5 rounded-lg text-secondary-hint hover:bg-slate-100"
-              >
-                <FontAwesomeIcon icon={faXmark} />
-              </button>
+      {filterOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[9999] flex justify-end">
+            <div className="fixed inset-0 bg-black/30 backdrop-blur-xs animate-fade-in" onClick={() => setFilterOpen(false)} />
+            <div className="relative z-10 w-full max-w-sm bg-white dark:bg-slate-900 h-full shadow-2xl border-l border-line dark:border-slate-800 flex flex-col animate-slide-in-right">
+              <div className="px-4 py-3 border-b border-line dark:border-slate-800 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-secondary dark:text-white">Filter Products</h3>
+                <button
+                  type="button"
+                  onClick={() => setFilterOpen(false)}
+                  className="p-1.5 rounded-lg text-secondary-hint hover:bg-slate-100"
+                >
+                  <FontAwesomeIcon icon={faXmark} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-2 space-y-2">
+                {filterGroups.map((g, i) => (
+                  <div key={g.headerName || i}>
+                    <label className="block text-xs font-medium text-secondary-body mb-1">
+                      {g.headerName}
+                    </label>
+                    <select
+                      value={selectedFilters[g.headerName] ?? ""}
+                      onChange={(e) =>
+                        setSelectedFilters((prev) => ({
+                          ...prev,
+                          [g.headerName]: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-line dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                    >
+                      <option value="">All</option>
+                      {g.items.map((opt) => (
+                        <option key={opt.dropdownKeyId} value={opt.dropdownKeyId}>
+                          {opt.dropdownValue}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+              <div className="px-4 py-3 border-t border-line dark:border-slate-800 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedFilters({});
+                    setPageNo(1);
+                    setFilterOpen(false);
+                  }}
+                  className="text-xs text-secondary-sub hover:text-red-500 font-medium"
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPageNo(1);
+                    setFilterOpen(false);
+                    void loadProducts();
+                  }}
+                  className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold"
+                >
+                  Apply
+                </button>
+              </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {filterGroups.map((g, i) => (
-                <div key={g.headerName || i}>
-                  <label className="block text-xs font-medium text-secondary-body mb-1">
-                    {g.headerName}
-                  </label>
-                  <select
-                    value={selectedFilters[g.headerName] ?? ""}
-                    onChange={(e) =>
-                      setSelectedFilters((prev) => ({
-                        ...prev,
-                        [g.headerName]: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-line dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
-                  >
-                    <option value="">All</option>
-                    {g.items.map((opt) => (
-                      <option key={opt.dropdownKeyId} value={opt.dropdownKeyId}>
-                        {opt.dropdownValue}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </div>
-            <div className="px-4 py-3 border-t border-line dark:border-slate-800 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedFilters({});
-                  setPageNo(1);
-                  setFilterOpen(false);
-                }}
-                className="text-xs text-secondary-sub hover:text-red-500 font-medium"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPageNo(1);
-                  setFilterOpen(false);
-                  void loadProducts();
-                }}
-                className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold"
-              >
-                Apply
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       <ToastContainer
         toasts={toastMsg}

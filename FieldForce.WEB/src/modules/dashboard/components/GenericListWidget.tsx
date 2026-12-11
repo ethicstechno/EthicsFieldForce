@@ -710,7 +710,7 @@ const GenericListWidget = ({
     const headerAction = useMemo(() => {
         if (isActivityFeed) {
             return (
-                <button className="px-3 py-1 rounded-full border border-gray-100 text-[11px] font-semibold text-gray-500 hover:bg-gray-50 transition-colors">
+                <button className="px-3 py-1 rounded-full border border-gray-100 dark:border-slate-700 text-[11px] font-semibold text-gray-500 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
                     Live updates
                 </button>
             );
@@ -733,25 +733,25 @@ const GenericListWidget = ({
         if (isActivityFeed) {
             return (
                 <div className="relative pt-2 pl-2">
-                    <div className="absolute left-[13px] top-6 bottom-8 w-0.5 bg-gray-100" />
-                    <div className="space-y-4">
+                    <div className="absolute left-[13px] top-6 bottom-8 w-0.5 bg-gray-100 dark:bg-slate-800" />
+                    <div className="space-y-2">
                         {mappedItems.map((act: any, i) => {
                             const clickable = isRowClickable(act.raw);
                             return (
                                 <div key={i} className="relative pl-8 pr-1 group">
-                                    <div className={`absolute left-0 top-1.5 w-3 h-3 rounded-full border-2 border-white z-10 transition-transform group-hover:scale-125 ${act.color} ${act.current ? "ring-4 ring-primary/10" : ""}`} />
+                                    <div className={`absolute left-0 top-1.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-900 z-10 transition-transform group-hover:scale-125 ${act.color} ${act.current ? "ring-4 ring-primary/10" : ""}`} />
 
                                     <div
                                         onClick={() => clickable && handleRowClick(act.raw)}
-                                        className={`flex items-center justify-between gap-2 p-2 rounded-xl border border-transparent group-hover:border-gray-100 group-hover:bg-white transition-all shadow-sm group-hover:shadow-md ${clickable
-                                            ? "cursor-pointer hover:bg-primary/5 bg-gray-50/50"
-                                            : "bg-gray-50/50"
+                                        className={`flex items-center justify-between gap-2 p-2 rounded-xl border border-transparent group-hover:border-gray-100 dark:group-hover:border-slate-700 group-hover:bg-white dark:group-hover:bg-slate-800 transition-all shadow-sm group-hover:shadow-md ${clickable
+                                            ? "cursor-pointer hover:bg-primary/5 bg-gray-50/50 dark:bg-slate-800/50"
+                                            : "bg-gray-50/50 dark:bg-slate-800/50"
                                             }`}
                                     >
                                         <div className="min-w-0 flex-1">
                                             {isHtmlString(act.text) ? (
                                                 <div
-                                                    className="text-[12px] font-semibold text-gray-800 leading-normal inline-block"
+                                                    className="text-[12px] font-semibold text-gray-800 dark:text-slate-100 leading-normal inline-block"
                                                     dangerouslySetInnerHTML={{ __html: decodeHtmlString(act.text) }}
                                                 />
                                             ) : (
@@ -830,7 +830,7 @@ const GenericListWidget = ({
                 <div className="min-w-full">
                     {/* Column Headers: Rendered when dataset has 2 or more columns and is not a progress bar metric */}
                     {displayColumns.length >= 2 && !hasProgressMetric && (
-                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-100 text-[11px] font-semibold text-gray-400 tracking-wide uppercase">
+                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-100 dark:border-slate-800 text-[11px] font-semibold text-gray-400 tracking-wide uppercase">
                             <div className="flex-1 min-w-[120px] pr-4">
                                 {formatKeyToLabel(displayColumns[0])}
                             </div>
@@ -871,23 +871,23 @@ const GenericListWidget = ({
                                     <div
                                         key={i}
                                         onClick={() => clickable && handleRowClick(item.raw)}
-                                        className={`pt-1 ${clickable ? "cursor-pointer hover:bg-gray-50/70 p-1 -mx-1 rounded-md transition-colors" : ""}`}
+                                        className={`pt-1 ${clickable ? "cursor-pointer hover:bg-gray-50/70 dark:hover:bg-slate-800/60 p-1 -mx-1 rounded-md transition-colors" : ""}`}
                                     >
                                         <div className="flex items-center justify-between text-xs font-medium text-gray-400 mb-2">
                                             <span>{item.label}</span>
                                             {numVal !== maxScale && numVal > 0 && String(item.value).includes("%") && (
-                                                <span className="text-xs font-semibold text-gray-700">{item.value}</span>
+                                                <span className="text-xs font-semibold text-gray-700 dark:text-slate-200">{item.value}</span>
                                             )}
                                         </div>
                                         <div className="flex items-center gap-3">
-                                            <span className="text-xs font-semibold text-gray-700">0</span>
-                                            <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                            <span className="text-xs font-semibold text-gray-700 dark:text-slate-300">0</span>
+                                            <div className="flex-1 h-2 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden">
                                                 <div
                                                     className="h-full bg-[#14b8a6] rounded-full transition-all duration-500"
                                                     style={{ width: `${fillPercent}%` }}
                                                 />
                                             </div>
-                                            <span className="text-xs font-semibold text-gray-700">{maxScale}</span>
+                                            <span className="text-xs font-semibold text-gray-700 dark:text-slate-300">{maxScale}</span>
                                         </div>
                                     </div>
                                 );

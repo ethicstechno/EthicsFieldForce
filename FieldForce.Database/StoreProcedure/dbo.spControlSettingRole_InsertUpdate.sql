@@ -3,7 +3,13 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[spControlSettingRole_InsertUpdate]
+IF EXISTS (SELECT 1 FROM sys.objects WHERE type = 'P' AND name = 'spControlSettingRole_InsertUpdate')
+BEGIN
+	DROP PROCEDURE [dbo].[spControlSettingRole_InsertUpdate]
+END
+GO
+
+CREATE PROCEDURE [dbo].[spControlSettingRole_InsertUpdate]
     @SettingsJson NVARCHAR(MAX)
 AS
 BEGIN

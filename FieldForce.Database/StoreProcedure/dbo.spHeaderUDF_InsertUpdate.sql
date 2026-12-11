@@ -3,7 +3,13 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[spHeaderUDF_InsertUpdate]
+IF EXISTS (SELECT 1 FROM sys.objects WHERE type = 'P' AND name = 'spHeaderUDF_InsertUpdate')
+BEGIN
+	DROP PROCEDURE [dbo].[spHeaderUDF_InsertUpdate]
+END
+GO
+
+CREATE PROCEDURE [dbo].[spHeaderUDF_InsertUpdate]
     @TableName VARCHAR(200),
     @KeyColumnName VARCHAR(100),
     @KeyId NUMERIC(18, 0),

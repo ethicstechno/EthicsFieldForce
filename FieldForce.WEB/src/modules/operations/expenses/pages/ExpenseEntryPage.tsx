@@ -1,11 +1,13 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import PageHeaderSection from "../../../../common/components/PageHeaderSection";
 import DataTable, { type ColumnDef } from "../../../../common/components/table/DataTable";
+import MobileRecordCard from "../../../../common/components/table/MobileRecordCard";
 import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
 import { useAuth } from "../../../../common/hooks/useAuth";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
 import AddExpense from "../components/AddExpense";
 import { expenseDelete, expenseEntryList } from "../services/ExpenseService";
@@ -23,16 +25,21 @@ export default function ExpenseEntryPage() {
   const { user } = useAuth();
   const userId = Number(
     (user as Record<string, unknown> | null)?.userID ??
-      (user as Record<string, unknown> | null)?.userId ??
-      0
+    (user as Record<string, unknown> | null)?.userId ??
+    0
   );
+  const { formId: paramFormId } = usePageParams();
+  const effectiveFormId = paramFormId || 207;
 
-  const listService = useCallback(() => expenseEntryList(userId), [userId]);
+  const listService = useCallback(
+    () => expenseEntryList(userId, "2024-01-01", undefined, effectiveFormId),
+    [userId, effectiveFormId]
+  );
 
   const master = useMasterPage<ExpenseItem>({
     defaultTitle: "Expense Entry",
     defaultSubtitle: "Create and manage your field expense claims.",
-    formId: 207,
+    formId: effectiveFormId,
     listService,
     deleteService: (row) => expenseDelete(Number(row.expenseId ?? 0), userId),
     idField: "expenseId",
@@ -44,8 +51,17 @@ export default function ExpenseEntryPage() {
     [master.listSettings, master.data]
   );
 
+  const [viewMode, setViewMode] = useState<"grid" | "table">(() =>
+    typeof window !== "undefined" && window.innerWidth < 768 ? "grid" : "table"
+  );
+  const [visibleCount, setVisibleCount] = useState(20);
+
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [master.searchString, master.allData]);
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -55,11 +71,13 @@ export default function ExpenseEntryPage() {
         showConfigure={true}
         onConfigure={master.openConfigure}
         loading={master.loading}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
 
       <DataTable
         columns={columns}
-        data={master.data}
+        data={viewMode === "grid" ? master.allData.slice(0, visibleCount) : master.data}
         loading={master.loading}
         totalItems={master.totalCount}
         currentPage={master.currentPage}
@@ -71,6 +89,35 @@ export default function ExpenseEntryPage() {
         onView={master.permissions.allowView ? master.handleView : undefined}
         onEdit={master.permissions.allowEdit ? master.handleEdit : undefined}
         onDelete={master.permissions.allowDelete ? master.setDeleteTarget : undefined}
+        renderMode={viewMode}
+        onRenderModeChange={setViewMode}
+        infiniteScroll={viewMode === "grid"}
+        hasMore={visibleCount < master.allData.length}
+        onLoadMore={() => setVisibleCount((c) => Math.min(c + 20, master.allData.length))}
+        renderGridItem={(row) => {
+          const r = row as unknown as Record<string, unknown>;
+          const status = String(r.expenseStatusName ?? "").trim();
+          const isApproved = status.toLowerCase() === "approved" || status.toLowerCase() === "active";
+          return (
+            <MobileRecordCard
+              code={`#${String(row.expenseId ?? "")}`}
+              title={String(row.expenseTypeName ?? "") || "—"}
+              subtitle={`${String(row.expenseDate ?? "") || "—"} | ${String(row.cityName ?? "") || "—"}`}
+              statusLabel={status || undefined}
+              isActive={isApproved}
+              fields={[
+                { label: "Date", value: String(row.expenseDate ?? "") || "—" },
+                { label: "Amount", value: String(row.expenseAmount ?? "—") },
+                { label: "Limit", value: String(row.eligibleAmount ?? "—") },
+                { label: "Place", value: String(row.cityName ?? "") || "—" },
+                { label: "Remarks", value: String(r.remarks ?? "") || "—" },
+              ]}
+              onView={master.permissions.allowView ? () => master.handleView(row) : undefined}
+              onEdit={master.permissions.allowEdit ? () => master.handleEdit(row) : undefined}
+              onDelete={master.permissions.allowDelete ? () => master.setDeleteTarget(row) : undefined}
+            />
+          );
+        }}
       />
 
       <AddExpense
@@ -81,7 +128,10 @@ export default function ExpenseEntryPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

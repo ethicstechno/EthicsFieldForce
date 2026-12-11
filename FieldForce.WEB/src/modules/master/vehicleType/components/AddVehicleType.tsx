@@ -6,6 +6,7 @@ import DynamicFormField, { type FieldDefinition } from "../../../../common/compo
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
+import { loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import type { ControlSettingItem } from "../../../settings/usecontrolsettings/types/ControlSetting.types";
 import type { VehicleTypeRequest } from "../types/VehicleType.types";
@@ -18,7 +19,10 @@ interface AddVehicleTypeProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const DEFAULT_FORM: Record<string, unknown> = {
@@ -39,7 +43,10 @@ export default function AddVehicleType({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 6,
 }: AddVehicleTypeProps) {
   const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const [loading, setLoading] = useState(false);
@@ -55,11 +62,20 @@ export default function AddVehicleType({
     }
 
     setLoading(true);
-    vehicleTypeGetById(recordIdToEdit)
-      .then((res) => {
+    Promise.all([
+      vehicleTypeGetById(recordIdToEdit),
+      loadHeaderUdfValues({
+        tableName: "VehicleTypeMaster",
+        keyColumnName: "VehicleTypeMasterId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (res.code === 200 && res.data) {
           setFormData({
             ...res.data,
+            ...udfValues,
             vehicleTypeID: Number(res.data.vehicleTypeID ?? recordIdToEdit),
             vehicleTypeName: String(res.data.vehicleTypeName ?? ""),
             isActive: Boolean(res.data.isActive ?? true),
@@ -68,7 +84,7 @@ export default function AddVehicleType({
       })
       .catch(() => onSaveError("Failed to load vehicle type details"))
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, onSaveError]);
+  }, [isOpen, recordIdToEdit, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -86,8 +102,24 @@ export default function AddVehicleType({
     }
     setSaving(true);
     try {
-      const res = await vehicleTypeInsertUpdate(formData as unknown as VehicleTypeRequest);
+      const payload: VehicleTypeRequest = {
+        ...(formData as unknown as VehicleTypeRequest),
+        vehicleTypeID: Number(formData.vehicleTypeID ?? recordIdToEdit ?? 0),
+        isActive: Boolean(formData.isActive ?? true),
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 6,
+      };
+      const res = await vehicleTypeInsertUpdate(payload);
       if (res.code === 200) {
+        const savedId = Number(res.data ?? formData.vehicleTypeID ?? recordIdToEdit ?? 0);
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "VehicleTypeMaster",
+            keyColumnName: "VehicleTypeMasterId",
+            keyId: savedId,
+            settings: addSettings,
+            formData,
+          });
+        }
         onSaveSuccess(res.message || "Vehicle Type saved successfully");
       } else {
         onSaveError(res.message || "Failed to save vehicle type");
@@ -107,6 +139,9 @@ export default function AddVehicleType({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -139,7 +174,7 @@ export default function AddVehicleType({
           Loading...
         </div>
       ) : (
-        <form id="add-vehicletype-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-vehicletype-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout
               settings={addSettings}

@@ -1,5 +1,6 @@
 import { apiRequest } from "../../../api/httpClient";
 
+import { API_ENDPOINTS } from "../../../common/config/api.config";
 export interface NotificationItem {
   notificationId?: number;
   notificationDetailsId?: number;
@@ -21,21 +22,21 @@ export interface NotificationCountResponse {
 }
 
 export const notificationsList = (userId = 0) => {
-  return apiRequest<NotificationItem[]>("/api/usernotificationget", {
+  return apiRequest<NotificationItem[]>(API_ENDPOINTS.NOTIFICATION_LIST_GET, {
     method: "POST",
     body: { userId },
   });
 };
 
 export const notificationCountGet = (userId = 0) => {
-  return apiRequest<NotificationCountResponse>("/api/notificationcountget", {
+  return apiRequest<NotificationCountResponse>(API_ENDPOINTS.NOTIFICATION_COUNT_GET, {
     method: "POST",
     body: { userId },
   });
 };
 
 export const notificationReadUpdate = (userId = 0, notificationDetailsId = 0, isReadAll = 0) => {
-  return apiRequest<unknown>("/api/notificationreadupdate", {
+  return apiRequest<unknown>(API_ENDPOINTS.NOTIFICATION_READ_UPDATE, {
     method: "POST",
     body: { userId, notificationDetailsId, isReadAll },
   });

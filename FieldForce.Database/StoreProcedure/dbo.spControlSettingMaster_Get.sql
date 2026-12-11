@@ -12,7 +12,13 @@ BEGIN
 END
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[spControlSettingMaster_Get]
+IF EXISTS (SELECT 1 FROM sys.objects WHERE type = 'P' AND name = 'spControlSettingMaster_Get')
+BEGIN
+	DROP PROCEDURE [dbo].[spControlSettingMaster_Get]
+END
+GO
+
+CREATE PROCEDURE [dbo].[spControlSettingMaster_Get]
     @FormId     NUMERIC(18, 0),
     @UserId     NUMERIC(18, 0) = 0,
     @PageName   VARCHAR(100)   = '',
@@ -113,7 +119,7 @@ BEGIN
                 )
             ELSE CAST(NULL AS NVARCHAR(MAX))
         END AS LookupValuesJson,
-        CAST(NULL AS INT) AS MaxLength,
+        C.MaxLength,
         C.DefaultValue,
         CAST(NULL AS VARCHAR(1000)) AS SearchCriteria,
         CAST(NULL AS VARCHAR(1000)) AS ValidationExpression,

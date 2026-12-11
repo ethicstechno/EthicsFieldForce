@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -14,6 +14,7 @@ namespace FieldForceWeb.Model.ProjectMaster
         public string ProductGroupName { get; set; }
         public string ParentProductGroupName { get; set; }
         public bool IsActive { get; set; }
+        public long SourceFormId { get; set; } = 234;
 
     }
 }

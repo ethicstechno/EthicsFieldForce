@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.Common;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository;
@@ -60,7 +60,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
             }
             return statusCode;
         }
-        public StatusCode Search(string parameterString, string connectionString)
+        public StatusCode Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             StatusCode statusCode = new StatusCode();
             try
@@ -69,7 +69,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
                 //{
                 //    parameterString = string.Format("CM.CityCategoryName  like '%{0}%'", parameterString);
                 //}
-                var dtCityCategory = oRP_CityCategory.Search(parameterString, connectionString);
+                var dtCityCategory = oRP_CityCategory.Search(parameterString, connectionString, sourceFormId);
                 if (dtCityCategory != null)
                 {
                     statusCode.Code = (int)HttpStatusCode.OK;
@@ -102,7 +102,8 @@ namespace FieldForceWeb.BLL.ProjectMaster
             try
             {
                 oRP_CityCategory = new RP_CityCategory(context);
-                var dtCityCategory = oRP_CityCategory.Search("", connectionString);
+                long effectiveSourceFormId = cityCategory.SourceFormId > 0 ? cityCategory.SourceFormId : 17;
+                var dtCityCategory = oRP_CityCategory.Search("", connectionString, effectiveSourceFormId);
                 int count = 0;
                 if (dtCityCategory != null)
                 {                    

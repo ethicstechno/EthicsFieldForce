@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.ProjectMaster;
+using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.ProjectMaster;
 using System;
 using System.Collections;
@@ -28,7 +28,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
         #endregion
 
         #region Public Method
-        public List<State> Search(string parameterString, string connectionString)
+        public List<State> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -39,6 +39,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 parameter.AddParam("@pStateID", 0);
                 parameter.AddParam("@pCountryID", 0);
                 parameter.AddParam("@pIsActive", -1);
+                parameter.AddParam("@pSourceFormId", sourceFormId);
                 context.FillDataTable(connectionString, dtStateSearch, parameter);
                 return dtStateSearch.ConvertToList<State>();
             }
@@ -114,14 +115,26 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 {
                     parameter.AddParam("@pUpdateBy", entryUserMasterId, DbType.Decimal);
                 }
-                
+                parameter.AddParam("@pSourceFormId", state.SourceFormId > 0 ? state.SourceFormId : 14, DbType.Int64);
 
                 //parameter.AddParam("@returnValue", 0, DbType.Decimal, ParameterDirection.Output);
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
-                //if (arrayList != null && arrayList.Count > 0)
-                //{
-                //    state.StateID = Convert.ToDecimal(arrayList[0]);
-                //}
+                if (state.StateID == 0)
+                {
+                    if (arrayList != null && arrayList.Count > 0 && decimal.TryParse(arrayList[0]?.ToString(), out var insertedId) && insertedId > 0)
+                    {
+                        state.StateID = insertedId;
+                    }
+                    else
+                    {
+                        var created = Search("", connectionString, state.SourceFormId > 0 ? state.SourceFormId : 14)?
+                            .FirstOrDefault(x => string.Equals(x.StateName?.Trim(), state.StateName?.Trim(), StringComparison.OrdinalIgnoreCase));
+                        if (created != null && created.StateID > 0)
+                        {
+                            state.StateID = created.StateID;
+                        }
+                    }
+                }
                 return state.StateID;
             }
             catch (Exception)

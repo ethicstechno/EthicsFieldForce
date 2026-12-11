@@ -1,5 +1,5 @@
 import { apiRequest } from "../httpClient";
-import { API_CONFIG } from "../../common/config/api.config";
+import { API_ENDPOINTS } from "../../common/config/api.config";
 import type { ApiStatusResponse } from "./authService";
 
 export interface WebMenuItem {
@@ -11,6 +11,7 @@ export interface WebMenuItem {
   controller?: string;
   action?: string;
   icon?: string;
+  imageSrc?: string;
   displayRank?: number;
   menuLevel?: number;
   menuType?: string;
@@ -25,6 +26,6 @@ export interface WebMenuItem {
 export const menuService = {
   getWebMenus: (userRoleId: number, isAppReportFlag = 0) =>
     apiRequest<ApiStatusResponse<WebMenuItem[]>>(
-      `${API_CONFIG.apiPrefix}/menu/web-menus?userRoleId=${encodeURIComponent(userRoleId)}&isAppReportFlag=${isAppReportFlag}`
+      `${API_ENDPOINTS.MENU_GET}?userRoleId=${encodeURIComponent(userRoleId)}&isAppReportFlag=${isAppReportFlag}`
     ),
 };

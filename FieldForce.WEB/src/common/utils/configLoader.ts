@@ -16,6 +16,7 @@ export interface AppConfig {
   APP_VERSION: string;
   HERO_SLIDER_TIME?: number;
   AttachmentFileSize?: number;
+  GOOGLE_API_KEY?: string;
   AUTH?: AuthConfig;
   SHOW_WELCOME?: boolean;
   WELCOME_TITLE_PREFIX?: string;
@@ -30,17 +31,20 @@ export interface AppConfig {
 export const STATIC_APP_VERSION = "V.1.0.0.0";
 
 const getDefaultBaseUrl = (): string => {
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL;
+  }
   if (typeof window !== "undefined" && window.location) {
     if (window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
       return window.location.origin;
     }
   }
-  return "https://localhost:7060";
+  return "http://localhost:5017";
 };
 
 const DEFAULT_CONFIG: AppConfig = {
   BASE_URL: getDefaultBaseUrl(),
-  TIMEOUT: 180000,
+  TIMEOUT: 30000,
   ENV: typeof window !== "undefined" && window.location && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1" ? "production" : "development",
   APP_VERSION: STATIC_APP_VERSION,
   HERO_SLIDER_TIME: 3000,

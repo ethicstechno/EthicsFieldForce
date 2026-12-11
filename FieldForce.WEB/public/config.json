@@ -1,0 +1,17 @@
+{
+  "BASE_URL": "https://192.168.1.71:7050",
+  "TIMEOUT": 60000,
+  "ENV": "development",
+  "HERO_SLIDER_TIME": 3000,
+  "AttachmentFileSize": 25,
+  "AUTH": {
+    "SHOW_WELCOME": true,
+    "WELCOME_TITLE_PREFIX": "Welcome to ",
+    "WELCOME_TITLE_HIGHLIGHT": "iConnect",
+    "WELCOME_SUBTITLE": "Please enter your credentials to continue",
+    "SHOW_POWERED_BY": true,
+    "POWERED_BY_TEXT": "Powered by",
+    "COMPANY_NAME": "Ethics Techno Solutions",
+    "COMPANY_URL": "https://ethicstechno.com/"
+  }
+}

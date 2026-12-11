@@ -1,13 +1,12 @@
 import { useCallback, useMemo } from "react";
 import PageHeaderSection from "../../../common/components/PageHeaderSection";
 import DataTable, { type ColumnDef } from "../../../common/components/table/DataTable";
-import DeleteModal from "../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../common/components/table/ConfigureColumnsModal";
+import Modal from "../../../common/components/Modal";
 import { ToastContainer } from "../../../common/components/Toast";
 import { useMasterPage } from "../../../common/hooks/useMasterPage";
 import { useAuth } from "../../../common/hooks/useAuth";
 import { buildColumnsFromControlSettings } from "../../../common/utils/controlSettingColumnUtils";
-import AddNotifications from "../components/AddNotifications";
 import { notificationReadUpdate, notificationsList } from "../services/NotificationsService";
 import type { NotificationsItem } from "../types/Notifications.types";
 
@@ -29,7 +28,7 @@ export default function NotificationsPage() {
     defaultSubtitle: "Broadcast and view push/in-app notifications.",
     formId: 502,
     listService,
-    
+
     idField: "notificationDetailsId",
     nameField: "notificationTitle",
   });
@@ -69,11 +68,13 @@ export default function NotificationsPage() {
   }, [master, userId]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
         showAdd={false}
+        showImport={false}
+        showExport={false}
         onAdd={master.handleAdd}
         onRefresh={() => void master.refresh()}
         showConfigure={true}
@@ -109,16 +110,30 @@ export default function NotificationsPage() {
         onDelete={undefined}
       />
 
-      <AddNotifications
+      <Modal
         isOpen={master.isDrawerOpen}
         onClose={master.handleCloseDrawer}
-        recordIdToEdit={master.editId}
-        selectedRow={master.selectedRow}
-        onSaveSuccess={master.handleSaveSuccess}
-        onSaveError={master.handleSaveError}
-        isViewMode={master.isViewMode}
-        addSettings={master.addSettings}
-      />
+        title={String(master.selectedRow?.notificationTitle ?? "Notification")}
+      >
+        <div className="space-y-2 text-sm">
+          <div>
+            <div className="text-xs font-semibold text-slate-500 mb-1">Message</div>
+            <p className="text-slate-800 dark:text-slate-100 whitespace-pre-wrap">
+              {String(master.selectedRow?.notificationMessage ?? "—")}
+            </p>
+          </div>
+          {Boolean(master.selectedRow?.fromUserName) && (
+            <div className="text-xs text-slate-500">
+              From: <span className="font-medium text-slate-700 dark:text-slate-200">{String(master.selectedRow?.fromUserName)}</span>
+            </div>
+          )}
+          {Boolean(master.selectedRow?.sentDateTime) && (
+            <div className="text-xs text-slate-500">
+              Date: <span className="font-medium text-slate-700 dark:text-slate-200">{String(master.selectedRow?.sentDateTime)}</span>
+            </div>
+          )}
+        </div>
+      </Modal>
 
       <ConfigureColumnsModal
         isOpen={master.isConfigureOpen}
@@ -131,14 +146,6 @@ export default function NotificationsPage() {
           void master.refreshControlSettings();
           master.showToast("Column configuration saved.", "success");
         }}
-      />
-
-      <DeleteModal
-        isOpen={Boolean(master.deleteTarget)}
-        onClose={() => master.setDeleteTarget(null)}
-        onConfirm={() => void master.handleDeleteConfirm()}
-        itemName={String(master.deleteTarget?.notificationTitle ?? "Notifications")}
-        loading={master.deleting}
       />
 
       <ToastContainer toasts={master.toasts} onDismiss={master.dismissToast} />

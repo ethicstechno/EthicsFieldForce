@@ -95,7 +95,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Version = "v1",
         Title = "FieldForceConnect API",
-        Description = "Unified JWT Authentication API (EthicsConnect Architecture)"
+        Description = "FieldForceConnect API"
     });
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -161,7 +161,8 @@ var staticFolders = new[]
     "ExpenseDocumentPath", "ExpenseDocuments", "OrderFilePath",
     "InquiryFilePath", "QuotationFilePath", "TripMeterReadingPhotoFiles",
     "TripMeterReadingPhotoPath", "UserPhotoPath", "UserPhotos",
-    "VisitDocumentPath", "VisitDocuments", "MediaLibraryFilePath"
+    "VisitDocumentPath", "VisitDocuments", "MediaLibraryFilePath",
+    "MenuIcons"
 };
 
 foreach (var folder in staticFolders)

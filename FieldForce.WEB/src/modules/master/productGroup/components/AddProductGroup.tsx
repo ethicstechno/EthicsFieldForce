@@ -6,7 +6,7 @@ import DynamicFormField, { type FieldDefinition } from "../../../../common/compo
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
-import { buildUdfSqlPayload } from "../../../../common/utils/udfValueConvert";
+import { buildUdfSqlPayload, loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { productGroupGetById, productGroupInsertUpdate } from "../services/ProductGroupService";
@@ -19,7 +19,10 @@ interface AddProductGroupProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const DEFAULT_FORM: Record<string, unknown> = { productGroupId: 0, parentProductGroupId: 0, productGroupName: "", isActive: true };
@@ -36,7 +39,10 @@ export default function AddProductGroup({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 234,
 }: AddProductGroupProps) {
   const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const [loading, setLoading] = useState(false);
@@ -52,17 +58,25 @@ export default function AddProductGroup({
     }
     if (selectedRow) setFormData({ ...DEFAULT_FORM, ...selectedRow });
     setLoading(true);
-    productGroupGetById(recordIdToEdit)
-      .then((res) => {
+    Promise.all([
+      productGroupGetById(recordIdToEdit),
+      loadHeaderUdfValues({
+        tableName: "ProductGroupMaster",
+        keyColumnName: "ProductGroupMasterId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (res?.data && typeof res.data === "object") {
-          setFormData({ ...DEFAULT_FORM, ...res.data });
+          setFormData({ ...DEFAULT_FORM, ...res.data, ...udfValues });
         }
       })
       .catch(() => {
         if (!selectedRow) onSaveError("Failed to load ProductGroup details");
       })
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, selectedRow, onSaveError]);
+  }, [isOpen, recordIdToEdit, selectedRow, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -86,10 +100,21 @@ export default function AddProductGroup({
         productGroupId: Number(formData.productGroupId ?? recordIdToEdit ?? 0),
         parentProductGroupId: Number(formData.parentProductGroupId ?? 0),
         isActive: Boolean(formData.isActive ?? true),
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 234,
         ...(udfPayload.hasUdf ? udfPayload : {}),
       };
       const res = await productGroupInsertUpdate(payload);
       if (res.code === 200) {
+        const savedId = Number(res.data ?? payload.productGroupId ?? 0);
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "ProductGroupMaster",
+            keyColumnName: "ProductGroupMasterId",
+            keyId: savedId,
+            settings: addSettings,
+            formData,
+          });
+        }
         onSaveSuccess(res.message || "ProductGroup saved successfully");
       } else {
         onSaveError(res.message || "Failed to save ProductGroup");
@@ -105,6 +130,9 @@ export default function AddProductGroup({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -137,7 +165,7 @@ export default function AddProductGroup({
           Loading...
         </div>
       ) : (
-        <form id="add-productGroup-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-productGroup-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout settings={addSettings} formData={formData} isViewMode={isViewMode} onChange={handleFieldChange} />
           ) : (

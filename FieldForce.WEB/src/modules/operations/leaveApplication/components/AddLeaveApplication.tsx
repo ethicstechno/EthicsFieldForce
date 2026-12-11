@@ -13,6 +13,7 @@ import { apiRequest } from "../../../../api/httpClient";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { leaveApplicationGetById, leaveApplicationInsertUpdate } from "../services/LeaveApplicationService";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 interface AddLeaveApplicationProps {
   isOpen: boolean;
   onClose: () => void;
@@ -21,7 +22,10 @@ interface AddLeaveApplicationProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const getTodayISO = () => {
@@ -56,7 +60,7 @@ const DEFAULT_FORM: Record<string, unknown> = {
   leaveReason: "",
 };
 
-const FALLBACK_FIELDS: FieldDefinition[] = [{"name":"leaveFromDate","label":"From Date (dd/MM/yyyy)","type":"text","required":true},{"name":"leaveToDate","label":"To Date (dd/MM/yyyy)","type":"text","required":true},{"name":"reason","label":"Reason","type":"textarea","required":true}];
+const FALLBACK_FIELDS: FieldDefinition[] = [{ "name": "leaveFromDate", "label": "From Date (dd/MM/yyyy)", "type": "text", "required": true }, { "name": "leaveToDate", "label": "To Date (dd/MM/yyyy)", "type": "text", "required": true }, { "name": "reason", "label": "Reason", "type": "textarea", "required": true }];
 
 export default function AddLeaveApplication({
   isOpen,
@@ -66,7 +70,10 @@ export default function AddLeaveApplication({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 210,
 }: AddLeaveApplicationProps) {
   const { user } = useAuth();
   const userObj = (user as Record<string, unknown> | null) ?? {};
@@ -82,14 +89,60 @@ export default function AddLeaveApplication({
     if (!isOpen) return;
     if (!recordIdToEdit) {
       const today = getTodayISO();
+      const initialReportToId = Number(userObj.reportingToId ?? userObj.reportingToUserId ?? 0);
+      const initialReportToName = String(userObj.reportingToUserName ?? userObj.reportingToName ?? "").trim();
       setFormData({
         ...DEFAULT_FORM,
         leaveApplicationDate: today,
         leaveFromDate: today,
         leaveToDate: today,
-        reportingToUserId: Number(userObj.reportingToId ?? userObj.reportingToUserId ?? 0),
-        reportingToUserName: String(userObj.reportingToUserName ?? userObj.reportingToName ?? ""),
+        reportingToUserId: initialReportToId,
+        reportingToUserName: initialReportToName,
       });
+
+      if (!initialReportToName && userId > 0) {
+        let cancelled = false;
+        void apiRequest<{ data?: Record<string, unknown> }>(`${API_ENDPOINTS.USERS_VIEW}/${userId}`)
+          .then(async (res) => {
+            if (cancelled) return;
+            const u = (res?.data && typeof res.data === "object" ? res.data : res) as Record<string, unknown>;
+            const mgrId = Number(u?.reportingToId ?? u?.reportingToUserId ?? initialReportToId ?? 0);
+            let mgrName = String(u?.reportingToUserName ?? u?.reportingToName ?? "").trim();
+
+            if (!mgrName && mgrId > 0) {
+              try {
+                const mgrRes = await apiRequest<{ data?: Record<string, unknown> }>(
+                  `${API_ENDPOINTS.USERS_VIEW}/${mgrId}`
+                );
+                const m = (mgrRes?.data && typeof mgrRes.data === "object" ? mgrRes.data : mgrRes) as Record<
+                  string,
+                  unknown
+                >;
+                const full = [m?.firstName, m?.middleName, m?.lastName]
+                  .map((x) => String(x ?? "").trim())
+                  .filter(Boolean)
+                  .join(" ");
+                mgrName = full || String(m?.userName ?? m?.name ?? "").trim();
+              } catch {
+                // ignore manager lookup error
+              }
+            }
+
+            if (!cancelled && (mgrId > 0 || mgrName)) {
+              setFormData((prev) => ({
+                ...prev,
+                reportingToUserId: mgrId || prev.reportingToUserId,
+                reportingToUserName: mgrName || prev.reportingToUserName,
+              }));
+            }
+          })
+          .catch(() => {
+            // ignore user lookup error
+          });
+        return () => {
+          cancelled = true;
+        };
+      }
       return;
     }
     if (selectedRow) {
@@ -145,7 +198,7 @@ export default function AddLeaveApplication({
       if (leaveTypeCacheRef.current) {
         applyBalance(leaveTypeCacheRef.current);
       } else {
-        void apiRequest<Record<string, unknown>[]>("/api/Attendance/LeaveTypeGet", {
+        void apiRequest<Record<string, unknown>[]>(API_ENDPOINTS.LEAVE_TYPE_GET, {
           method: "POST",
           body: { userId },
         }).then((res) => {
@@ -211,6 +264,7 @@ export default function AddLeaveApplication({
         leaveToDate: toDate,
         isHalfDayLeave: isHalfDay,
         leaveReason,
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 210,
       };
       const udfPayload = buildUdfSqlPayload(addSettings, normalizedForm);
       const submitBody = udfPayload.hasUdf ? { ...normalizedForm, ...udfPayload, userId } : { ...normalizedForm, userId };
@@ -237,6 +291,9 @@ export default function AddLeaveApplication({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -269,7 +326,7 @@ export default function AddLeaveApplication({
           Loading...
         </div>
       ) : (
-        <form id="add-leaveApplication-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-leaveApplication-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout
               settings={addSettings}

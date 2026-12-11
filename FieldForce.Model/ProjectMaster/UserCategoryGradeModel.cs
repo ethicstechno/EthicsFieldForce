@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -20,6 +20,7 @@ namespace FieldForceWeb.Model.ProjectMaster
         //public string VehicleTypeName { get; set; }
         public decimal Limit { get; set; }
         public bool IsActive { get; set; }
+        public long SourceFormId { get; set; }
         public string DataStatus { get; set; }
         public List<UserCategoryGradeDetail> UserCategoryGradeDetail { get; set; } = new List<UserCategoryGradeDetail>();
        
@@ -41,6 +42,7 @@ namespace FieldForceWeb.Model.ProjectMaster
         public string VehicleTypeName { get; set; }
         public decimal Limit { get; set; }
         public bool IsActive { get; set; }
+        public long SourceFormId { get; set; }
         public string DataStatus { get; set; }
     }
 
@@ -51,6 +53,7 @@ namespace FieldForceWeb.Model.ProjectMaster
         public string UserCategoryGradeName { get; set; }
         public decimal Limit { get; set; }
         public bool IsActive { get; set; }
+        public long SourceFormId { get; set; } = 18;
         public List<UserCategoryGradeDetailInsertUpdate> UserCategoryGradeDetailInsertUpdateDetail { get; set; } = new List<UserCategoryGradeDetailInsertUpdate>();
     }
 

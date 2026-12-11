@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.MoreOption;
+using FieldForceWeb.Model.MoreOption;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.ProjectMaster;
 using System;
@@ -29,7 +29,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
         #endregion
 
         #region Public Method
-        public List<City> Search(string parameterString, string connectionString)
+        public List<City> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -40,6 +40,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 parameter.AddParam("@pCityID", 0);
                 parameter.AddParam("@pStateID", 0);
                 parameter.AddParam("@pIsActive", -1);
+                parameter.AddParam("@pSourceFormId", sourceFormId);
                 context.FillDataTable(connectionString, dtCitySearch, parameter);
                 return dtCitySearch.ConvertToList<City>();
             }
@@ -116,14 +117,26 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 {
                     parameter.AddParam("@pUpdateBy", entryUserMasterId, DbType.Decimal);
                 }
-                
+                parameter.AddParam("@pSourceFormId", city.SourceFormId > 0 ? city.SourceFormId : 16, DbType.Int64);
 
                 //parameter.AddParam("@returnValue", 0, DbType.Decimal, ParameterDirection.Output);
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
-                //if (arrayList != null && arrayList.Count > 0)
-                //{
-                //    city.CityID = Convert.ToDecimal(arrayList[0]);
-                //}
+                if (city.CityID == 0)
+                {
+                    if (arrayList != null && arrayList.Count > 0 && decimal.TryParse(arrayList[0]?.ToString(), out var insertedId) && insertedId > 0)
+                    {
+                        city.CityID = insertedId;
+                    }
+                    else
+                    {
+                        var created = Search("", connectionString, city.SourceFormId > 0 ? city.SourceFormId : 16)?
+                            .FirstOrDefault(x => string.Equals(x.CityName?.Trim(), city.CityName?.Trim(), StringComparison.OrdinalIgnoreCase));
+                        if (created != null && created.CityID > 0)
+                        {
+                            city.CityID = created.CityID;
+                        }
+                    }
+                }
                 return city.CityID;
             }
             catch (Exception)

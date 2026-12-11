@@ -14,6 +14,7 @@ import type { ControlSettingItem } from "../../../../modules/settings/usecontrol
 import { tourPlanInsertUpdate } from "../services/TourPlanService";
 import { normalizePlanDateToISO } from "./TourPlanCalendar";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 interface AddTourPlanProps {
   isOpen: boolean;
   onClose: () => void;
@@ -24,6 +25,8 @@ interface AddTourPlanProps {
   onSaveError: (message: string) => void;
   onRequestDelete?: (row: Record<string, unknown>) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
 }
 
@@ -37,7 +40,7 @@ const DEFAULT_FORM: Record<string, unknown> = {
   remarks: "",
 };
 
-const FALLBACK_FIELDS: FieldDefinition[] = [{"name":"planDate","label":"Selected Date","type":"date","required":true},{"name":"purpose","label":"Purpose","type":"text"},{"name":"remarks","label":"Remarks","type":"textarea"}];
+const FALLBACK_FIELDS: FieldDefinition[] = [{ "name": "planDate", "label": "Selected Date", "type": "date", "required": true }, { "name": "purpose", "label": "Purpose", "type": "text" }, { "name": "remarks", "label": "Remarks", "type": "textarea" }];
 
 export default function AddTourPlan({
   isOpen,
@@ -49,6 +52,8 @@ export default function AddTourPlan({
   onSaveError,
   onRequestDelete,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
 }: AddTourPlanProps) {
   const { user } = useAuth();
@@ -93,7 +98,7 @@ export default function AddTourPlan({
       if (partyCacheRef.current) {
         applyParty(partyCacheRef.current);
       } else {
-        void apiRequest<Record<string, unknown>[]>("/api/AccountMaster/GetPartyDealerList", {
+        void apiRequest<Record<string, unknown>[]>(API_ENDPOINTS.PARTY_DEALER_LIST, {
           method: "POST",
           body: { userId },
         }).then((res) => {
@@ -155,6 +160,9 @@ export default function AddTourPlan({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -197,7 +205,7 @@ export default function AddTourPlan({
           Loading...
         </div>
       ) : (
-        <form id="add-tourPlan-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-tourPlan-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout
               settings={addSettings}

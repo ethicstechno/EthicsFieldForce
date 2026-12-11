@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.Master;
+using FieldForceWeb.Model.Master;
 using FieldForceWeb.Model.Transaction;
 using System;
 using System.Collections.Generic;
@@ -154,6 +154,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public string FilePath2 { get; set; }
         public string FilePath3 { get; set; }
         public string FilePath4 { get; set; }
+        public long SourceFormId { get; set; } = 204;
     }
 
     public class CityStateCountry : FixedPayload
@@ -300,6 +301,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public string ParameterString { get; set; } // ParameterString  "FomrId=204 AND Latitude=25.22 AND Longitude=30.25"
         public long MultiplyFigure { get; set; }
         public long MobileView { get; set; }
+        public long SourceFormId { get; set; } = 0;
     }
     public class FixedFormId
     {

@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.ProjectMaster;
+using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.ProjectMaster;
 using System;
 using System.Collections;
@@ -28,7 +28,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
         #endregion
 
         #region Public Method
-        public List<Country> Search(string parameterString, string connectionString)
+        public List<Country> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -38,6 +38,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 parameter.CommandType = CommandType.StoredProcedure;
                 parameter.AddParam("@pCountryID", 0);
                 parameter.AddParam("@pIsActive", -1);
+                parameter.AddParam("@pSourceFormId", sourceFormId);
                 context.FillDataTable(connectionString, dtCountrySearch, parameter);
                 return dtCountrySearch.ConvertToList<Country>();
             }
@@ -92,14 +93,26 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 {
                     parameter.AddParam("@pUpdateBy", entryUserMasterId, DbType.Decimal);
                 }
-                
+                parameter.AddParam("@pSourceFormId", country.SourceFormId > 0 ? country.SourceFormId : 13, DbType.Int64);
 
                 //parameter.AddParam("@returnValue", 0, DbType.Decimal, ParameterDirection.Output);
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
-                //if (arrayList != null && arrayList.Count > 0)
-                //{
-                //    country.CountryID = Convert.ToDecimal(arrayList[0]);
-                //}
+                if (country.CountryID == 0)
+                {
+                    if (arrayList != null && arrayList.Count > 0 && decimal.TryParse(arrayList[0]?.ToString(), out var insertedId) && insertedId > 0)
+                    {
+                        country.CountryID = insertedId;
+                    }
+                    else
+                    {
+                        var created = Search("", connectionString, country.SourceFormId > 0 ? country.SourceFormId : 13)?
+                            .FirstOrDefault(x => string.Equals(x.CountryName?.Trim(), country.CountryName?.Trim(), StringComparison.OrdinalIgnoreCase));
+                        if (created != null && created.CountryID > 0)
+                        {
+                            country.CountryID = created.CountryID;
+                        }
+                    }
+                }
                 return country.CountryID;
             }
             catch (Exception)

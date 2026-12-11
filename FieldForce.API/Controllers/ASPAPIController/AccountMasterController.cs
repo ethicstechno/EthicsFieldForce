@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.API.Controllers.Common;
+using FieldForceWeb.API.Controllers.Common;
 using FieldForceWeb.BLL.ASPAPIController;
 using FieldForceWeb.BLL.Common;
 using FieldForceWeb.BLL.DropDown;
@@ -11,6 +11,7 @@ using FieldForceWeb.Model.Master;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.Data;
+using System.Data.SqlClient;
 using System.Net;
 using IHostingEnvironment = Microsoft.AspNetCore.Hosting.IHostingEnvironment;
 
@@ -807,6 +808,174 @@ namespace FieldForceWeb.API.Controllers.ASPAPIController
         }
         #endregion
 
+        #region Multi-Contact Grid (tblAccountMasterContact)
+        public class AccountMasterContactDto
+        {
+            public long AccountMasterContactId { get; set; }
+            public long AccountMasterId { get; set; }
+            public bool IsPrimary { get; set; }
+            public string ContactName { get; set; } = string.Empty;
+            public string? RoleDesignation { get; set; }
+            public string? Department { get; set; }
+            public string? Phone { get; set; }
+            public string? Phone2 { get; set; }
+            public string? Email { get; set; }
+            public string? Email2 { get; set; }
+            public string? ContactDate { get; set; }
+            public bool IsActive { get; set; } = true;
+        }
+
+        public class SaveContactsRequest
+        {
+            public long AccountMasterId { get; set; }
+            public long UserId { get; set; }
+            public List<AccountMasterContactDto> Contacts { get; set; } = new();
+        }
+
+        public class QuickAddContactRequest
+        {
+            public long AccountMasterId { get; set; }
+            public string ContactName { get; set; } = string.Empty;
+            public string? Phone { get; set; }
+            public string? Email { get; set; }
+            public long UserId { get; set; }
+        }
+
+        [HttpGet]
+        [Route("api/AccountMaster/GetContacts/{accountMasterId}")]
+        public IActionResult GetContacts([FromRoute] long accountMasterId)
+        {
+            var items = new List<AccountMasterContactDto>();
+            if (accountMasterId <= 0)
+            {
+                return Ok(new { code = 200, message = "Success", data = items });
+            }
+
+            try
+            {
+                using var conn = new SqlConnection(Helpers.ConnectionString);
+                using var cmd = new SqlCommand("dbo.spAccountMasterContact_Get", conn)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+                cmd.Parameters.AddWithValue("@pAccountMasterId", accountMasterId);
+
+                conn.Open();
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    items.Add(new AccountMasterContactDto
+                    {
+                        AccountMasterContactId = reader["AccountMasterContactId"] != DBNull.Value ? Convert.ToInt64(reader["AccountMasterContactId"]) : 0,
+                        AccountMasterId = reader["AccountMasterId"] != DBNull.Value ? Convert.ToInt64(reader["AccountMasterId"]) : accountMasterId,
+                        IsPrimary = reader["IsPrimary"] != DBNull.Value && Convert.ToBoolean(reader["IsPrimary"]),
+                        ContactName = reader["ContactName"]?.ToString() ?? string.Empty,
+                        RoleDesignation = reader["RoleDesignation"]?.ToString() ?? string.Empty,
+                        Department = reader["Department"]?.ToString() ?? string.Empty,
+                        Phone = reader["Phone"]?.ToString() ?? string.Empty,
+                        Phone2 = reader["Phone2"]?.ToString() ?? string.Empty,
+                        Email = reader["Email"]?.ToString() ?? string.Empty,
+                        Email2 = reader["Email2"]?.ToString() ?? string.Empty,
+                        ContactDate = reader["ContactDate"] != DBNull.Value ? Convert.ToDateTime(reader["ContactDate"]).ToString("yyyy-MM-dd") : string.Empty,
+                        IsActive = reader["IsActive"] == DBNull.Value || Convert.ToBoolean(reader["IsActive"]),
+                    });
+                }
+                return Ok(new { code = 200, message = "Success", data = items });
+            }
+            catch (Exception ex)
+            {
+                ExceptionLog.WriteErrorLog(ex);
+                return Ok(new { code = 500, message = ex.Message, data = items });
+            }
+        }
+
+        [HttpPost]
+        [Route("api/AccountMaster/SaveContacts")]
+        public IActionResult SaveContacts([FromBody] SaveContactsRequest? request)
+        {
+            if (request == null || request.AccountMasterId <= 0)
+            {
+                return Ok(new { code = 400, message = "Invalid AccountMasterId." });
+            }
+
+            try
+            {
+                var json = JsonConvert.SerializeObject(request.Contacts ?? new List<AccountMasterContactDto>(),
+                    new JsonSerializerSettings { ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver() });
+
+                using var conn = new SqlConnection(Helpers.ConnectionString);
+                using var cmd = new SqlCommand("dbo.spAccountMasterContact_SaveJson", conn)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+                cmd.Parameters.AddWithValue("@pAccountMasterId", request.AccountMasterId);
+                cmd.Parameters.AddWithValue("@pUserId", request.UserId);
+                cmd.Parameters.AddWithValue("@pContactsJson", json);
+
+                conn.Open();
+                cmd.ExecuteNonQuery();
+                return Ok(new { code = 200, message = "Contacts saved successfully." });
+            }
+            catch (Exception ex)
+            {
+                ExceptionLog.WriteErrorLog(ex);
+                return Ok(new { code = 500, message = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        [Route("api/AccountMaster/QuickAddContact")]
+        public IActionResult QuickAddContact([FromBody] QuickAddContactRequest? request)
+        {
+            if (request == null || request.AccountMasterId <= 0 || string.IsNullOrWhiteSpace(request.ContactName))
+            {
+                return Ok(new { code = 400, message = "Party and Contact Name are required.", data = (object?)null });
+            }
+
+            try
+            {
+                AccountMasterContactDto? saved = null;
+                using var conn = new SqlConnection(Helpers.ConnectionString);
+                using var cmd = new SqlCommand("dbo.spAccountMasterContact_QuickAdd", conn)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+                cmd.Parameters.AddWithValue("@pAccountMasterId", request.AccountMasterId);
+                cmd.Parameters.AddWithValue("@pContactName", request.ContactName.Trim());
+                cmd.Parameters.AddWithValue("@pPhone", (object?)request.Phone ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@pEmail", (object?)request.Email ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@pUserId", request.UserId);
+
+                conn.Open();
+                using var reader = cmd.ExecuteReader();
+                if (reader.Read())
+                {
+                    saved = new AccountMasterContactDto
+                    {
+                        AccountMasterContactId = reader["AccountMasterContactId"] != DBNull.Value ? Convert.ToInt64(reader["AccountMasterContactId"]) : 0,
+                        AccountMasterId = reader["AccountMasterId"] != DBNull.Value ? Convert.ToInt64(reader["AccountMasterId"]) : request.AccountMasterId,
+                        IsPrimary = reader["IsPrimary"] != DBNull.Value && Convert.ToBoolean(reader["IsPrimary"]),
+                        ContactName = reader["ContactName"]?.ToString() ?? string.Empty,
+                        RoleDesignation = reader["RoleDesignation"]?.ToString() ?? string.Empty,
+                        Department = reader["Department"]?.ToString() ?? string.Empty,
+                        Phone = reader["Phone"]?.ToString() ?? string.Empty,
+                        Phone2 = reader["Phone2"]?.ToString() ?? string.Empty,
+                        Email = reader["Email"]?.ToString() ?? string.Empty,
+                        Email2 = reader["Email2"]?.ToString() ?? string.Empty,
+                        ContactDate = reader["ContactDate"] != DBNull.Value ? Convert.ToDateTime(reader["ContactDate"]).ToString("yyyy-MM-dd") : string.Empty,
+                        IsActive = reader["IsActive"] == DBNull.Value || Convert.ToBoolean(reader["IsActive"]),
+                    };
+                }
+
+                return Ok(new { code = 200, message = "Contact added successfully.", data = saved });
+            }
+            catch (Exception ex)
+            {
+                ExceptionLog.WriteErrorLog(ex);
+                return Ok(new { code = 500, message = ex.Message, data = (object?)null });
+            }
+        }
+        #endregion
 
     }
 }

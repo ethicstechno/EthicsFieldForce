@@ -5,10 +5,25 @@ import AuthLayout from "../app/layouts/AuthLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import { GuestRoute } from "./GuestRoute";
 import ModulePage from "../common/components/ModulePage";
-import { MODULE_REGISTRY } from "../common/utils/menuRouteMap";
+import { findFirstPermittedRoute, MODULE_REGISTRY } from "../common/utils/menuRouteMap";
+import { useMenu } from "../menucontext";
+
+function HomeRedirect() {
+  const { menuItems, menusLoaded } = useMenu();
+  if (!menusLoaded) {
+    return (
+      <div className="flex items-center justify-center h-full min-h-[60vh]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+  return <Navigate to={findFirstPermittedRoute(menuItems)} replace />;
+}
 
 const LoginPage = lazy(() => import("../modules/auth/pages/LoginPage"));
 const DashboardPage = lazy(() => import("../modules/dashboard/pages/DashboardPage"));
+const ReportTemplatePage = lazy(() => import("../modules/reports/reportTemplate/pages/ReportTemplatePage"));
+const MenuLayoutPage = lazy(() => import("../modules/settings/menuLayout/pages/MenuLayoutPage"));
 
 // Master Pages
 const CountryPage = lazy(() => import("../modules/master/country/pages/CountryPage"));
@@ -29,12 +44,14 @@ const ControlModePage = lazy(() => import("../modules/master/controlMode/pages/C
 // Field Operations Pages
 const PartyDealerPage = lazy(() => import("../modules/operations/partyDealer/pages/PartyDealerPage"));
 const AttendancePage = lazy(() => import("../modules/operations/attendance/pages/AttendancePage"));
+const DayLogPage = lazy(() => import("../modules/operations/dayLog/pages/DayLogPage"));
 const VisitPage = lazy(() => import("../modules/operations/visits/pages/VisitPage"));
 const ExpensePage = lazy(() => import("../modules/operations/expenses/pages/ExpensePage"));
 const ExpenseEntryPage = lazy(() => import("../modules/operations/expenses/pages/ExpenseEntryPage"));
 const TourPlanPage = lazy(() => import("../modules/operations/tourPlan/pages/TourPlanPage"));
 const TripPage = lazy(() => import("../modules/operations/trips/pages/TripPage"));
 const LeaveApplicationPage = lazy(() => import("../modules/operations/leaveApplication/pages/LeaveApplicationPage"));
+const LeaveApprovalPage = lazy(() => import("../modules/operations/leaveApplication/pages/LeaveApprovalPage"));
 const InquiryPage = lazy(() => import("../modules/operations/inquiry/pages/InquiryPage"));
 const QuotationPage = lazy(() => import("../modules/operations/quotation/pages/QuotationPage"));
 const OrderPage = lazy(() => import("../modules/operations/orders/pages/OrderPage"));
@@ -76,12 +93,14 @@ const DEDICATED_PAGES: Record<string, React.ReactNode> = {
   "/master/control-mode": <ControlModePage />,
   "/party-dealer": <PartyDealerPage />,
   "/attendance": <AttendancePage />,
+  "/day-log": <DayLogPage />,
   "/visits": <VisitPage />,
   "/expenses": <ExpensePage />,
   "/expense-entry": <ExpenseEntryPage />,
   "/tour-plan": <TourPlanPage />,
   "/trips": <TripPage />,
   "/leave-application": <LeaveApplicationPage />,
+  "/leave-approval": <LeaveApprovalPage />,
   "/inquiry": <InquiryPage />,
   "/quotation": <QuotationPage />,
   "/orders": <OrderPage />,
@@ -150,12 +169,16 @@ export const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { path: "/", element: <Navigate to="/dashboard" replace /> },
+          { path: "/", element: <HomeRedirect /> },
           { path: "/dashboard", element: withSuspense(<DashboardPage />) },
           { path: "/dashboard/drilldown", element: withSuspense(<DashboardDrilldownPage />) },
+          { path: "/dashboard/:dashboardSlug", element: withSuspense(<DashboardPage />) },
+          { path: "/report/report-template", element: withSuspense(<ReportTemplatePage />) },
+          { path: "/report/report-template/:slug", element: withSuspense(<ReportTemplatePage />) },
           { path: "/master/dashboard-component", element: withSuspense(<DashboardComponentPage />) },
           { path: "/setting/dashboard-component", element: withSuspense(<DashboardComponentPage />) },
           { path: "/setting/dashboard-setting", element: withSuspense(<DashboardComponentPage />) },
+          { path: "/setting/menu-layout", element: withSuspense(<MenuLayoutPage />) },
           { path: "/control-setting", element: withSuspense(<ControlSettingPage />) },
           ...moduleRoutes,
           { path: "/module/:slug", element: <DynamicModuleFallback /> },

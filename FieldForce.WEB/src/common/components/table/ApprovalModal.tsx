@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faXmark, faSpinner } from "@fortawesome/free-solid-svg-icons";
 
@@ -23,10 +24,10 @@ export default function ApprovalModal({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2">
       <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px]" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-line dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-line dark:border-slate-800 shadow-2xl p-2 space-y-2">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-secondary dark:text-white">{title}</h3>
           <button
@@ -76,6 +77,7 @@ export default function ApprovalModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

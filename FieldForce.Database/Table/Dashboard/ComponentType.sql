@@ -16,30 +16,36 @@ GO
 IF OBJECTPROPERTY(OBJECT_ID('dbo.ComponentType'), 'TableHasIdentity') = 1
     SET IDENTITY_INSERT dbo.ComponentType ON;
 
-INSERT INTO dbo.ComponentType (ComponentTypeId, ComponentTypeName)
-SELECT v.Id, v.Name
-FROM (VALUES
+-- Migrate legacy chart ComponentTypeIds (4..9) to 3 (Chart)
+IF OBJECT_ID('dbo.DashboardComponent', 'U') IS NOT NULL
+    UPDATE dbo.DashboardComponent SET ComponentTypeId = 3 WHERE ComponentTypeId IN (4, 5, 6, 7, 8, 9);
+
+DELETE FROM dbo.ComponentType WHERE ComponentTypeId IN (4, 5, 6, 7, 8, 9);
+
+MERGE dbo.ComponentType AS target
+USING (VALUES
     (1,  'KPI Widget'),
     (2,  'Data Grid'),
     (3,  'Chart'),
-    (4,  'Line Chart'),
-    (5,  'Area Chart'),
-    (6,  'Pie Chart'),
-    (7,  'Donut Chart'),
-    (8,  'Funnel Chart'),
-    (9,  'Gauge Chart'),
     (10, 'Calendar'),
     (11, 'Gantt Chart'),
     (12, 'Kanban Board'),
-    (13, 'List Widget'),
+    (13, 'Activity Feed'),
     (14, 'Task List'),
-    (16, 'World Map'),
+    (15, 'Follow-up List'),
+    (16, 'Geo Map'),
     (17, 'Embedded Report'),
-    (18, 'KPI Group')
-) AS v(Id, Name)
-WHERE NOT EXISTS (
-    SELECT 1 FROM dbo.ComponentType existing WHERE existing.ComponentTypeId = v.Id
-);
+    (18, 'KPI Group Widget'),
+    (19, 'Report'),
+    (20, 'Info Dashboard'),
+    (21, 'Filter')
+) AS src (Id, Name)
+ON target.ComponentTypeId = src.Id
+WHEN MATCHED AND target.ComponentTypeName <> src.Name THEN
+    UPDATE SET target.ComponentTypeName = src.Name
+WHEN NOT MATCHED THEN
+    INSERT (ComponentTypeId, ComponentTypeName)
+    VALUES (src.Id, src.Name);
 
 IF OBJECTPROPERTY(OBJECT_ID('dbo.ComponentType'), 'TableHasIdentity') = 1
     SET IDENTITY_INSERT dbo.ComponentType OFF;

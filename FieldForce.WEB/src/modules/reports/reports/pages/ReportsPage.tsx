@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faFileExcel, faGrip, faPrint, faSearch, faSpinner, faTableList } from "@fortawesome/free-solid-svg-icons";
 import PageHeaderSection from "../../../../common/components/PageHeaderSection";
+import { FormDate, FormInput, FormSelect } from "../../../../common/components/Forms";
 import DataTable, { type ColumnDef } from "../../../../common/components/table/DataTable";
 import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
@@ -77,7 +78,6 @@ function parseApiUrlLink(raw: string): { text: string; url: string } | null {
 }
 
 export default function ReportsPage() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedName = (searchParams.get("name") || "").trim();
   const requestedFormId = Number(searchParams.get("formId") || 0);
@@ -384,7 +384,7 @@ export default function ReportsPage() {
   }, [searchedReportRows, reportPage, reportPageSize]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {!activeReport ? (
         <>
           <PageHeaderSection
@@ -415,7 +415,7 @@ export default function ReportsPage() {
           />
         </>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {/* Full-Page Report Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -431,9 +431,8 @@ export default function ReportsPage() {
                 <button
                   type="button"
                   onClick={() => setViewMode("table")}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${
-                    viewMode === "table" ? "bg-primary text-white" : "text-gray-600 dark:text-slate-300"
-                  }`}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${viewMode === "table" ? "bg-primary text-white" : "text-gray-600 dark:text-slate-300"
+                    }`}
                 >
                   <FontAwesomeIcon icon={faTableList} />
                   Table
@@ -441,25 +440,13 @@ export default function ReportsPage() {
                 <button
                   type="button"
                   onClick={() => setViewMode("card")}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${
-                    viewMode === "card" ? "bg-primary text-white" : "text-gray-600 dark:text-slate-300"
-                  }`}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${viewMode === "card" ? "bg-primary text-white" : "text-gray-600 dark:text-slate-300"
+                    }`}
                 >
                   <FontAwesomeIcon icon={faGrip} />
                   Cards
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveReport(null);
-                  if (requestedName || requestedFormId) navigate("/reports");
-                }}
-                className="px-3 py-1.5 rounded-lg border border-line dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50"
-              >
-                <FontAwesomeIcon icon={faArrowLeft} />
-                All Reports
-              </button>
             </div>
           </div>
 
@@ -471,43 +458,33 @@ export default function ReportsPage() {
                 const isDate = p.parameterType === "date" || ctrlLower.includes("date");
                 const val = filterValues[p.paramKey] ?? "";
                 return (
-                  <div key={p.paramKey} className="w-48 space-y-1">
-                    <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">
-                      {p.lableName}
-                    </label>
+                  <div key={p.paramKey} className="w-48">
                     {isDate ? (
-                      <input
-                        type="date"
+                      <FormDate
+                        label={p.lableName}
                         value={val}
-                        onChange={(e) =>
-                          setFilterValues((prev) => ({ ...prev, [p.paramKey]: e.target.value }))
+                        onChange={(v) =>
+                          setFilterValues((prev) => ({ ...prev, [p.paramKey]: v }))
                         }
-                        className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
                       />
                     ) : Array.isArray(p.options) ? (
-                      <select
+                      <FormSelect
+                        label={p.lableName}
                         value={val}
-                        onChange={(e) =>
-                          setFilterValues((prev) => ({ ...prev, [p.paramKey]: e.target.value }))
+                        onChange={(v) =>
+                          setFilterValues((prev) => ({ ...prev, [p.paramKey]: v }))
                         }
-                        className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
-                      >
-                        <option value="">Please Select</option>
-                        {p.options.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
+                        options={p.options.map((o) => ({ label: o.label, value: o.value }))}
+                        placeholder="Please Select"
+                      />
                     ) : (
-                      <input
-                        type="text"
+                      <FormInput
+                        label={p.lableName}
                         value={val}
-                        onChange={(e) =>
-                          setFilterValues((prev) => ({ ...prev, [p.paramKey]: e.target.value }))
+                        onChange={(v) =>
+                          setFilterValues((prev) => ({ ...prev, [p.paramKey]: v }))
                         }
                         placeholder={`Enter ${p.lableName}`}
-                        className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
                       />
                     )}
                   </div>
@@ -515,22 +492,18 @@ export default function ReportsPage() {
               })
             ) : (
               <>
-                <div className="w-44 space-y-1">
-                  <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">StartDate</label>
-                  <input
-                    type="date"
+                <div className="w-44">
+                  <FormDate
+                    label="StartDate"
                     value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                    onChange={setFromDate}
                   />
                 </div>
-                <div className="w-44 space-y-1">
-                  <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">EndDate</label>
-                  <input
-                    type="date"
+                <div className="w-44">
+                  <FormDate
+                    label="EndDate"
                     value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                    onChange={setToDate}
                   />
                 </div>
               </>
@@ -616,7 +589,7 @@ export default function ReportsPage() {
               No report data found for the selected filters.
             </div>
           ) : viewMode === "card" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
               {filteredReportRows.map((r, idx) => (
                 <div
                   key={idx}

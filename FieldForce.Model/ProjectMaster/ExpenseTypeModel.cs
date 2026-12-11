@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -15,6 +15,7 @@ namespace FieldForceWeb.Model.ProjectMaster
         public string VehicleTypeName { get; set; }
         public string ExpenseTypeName { get; set; }
         public bool IsActive { get; set; }
+        public long SourceFormId { get; set; }
         public string DataStatus { get; set; }
     }
 
@@ -24,6 +25,7 @@ namespace FieldForceWeb.Model.ProjectMaster
         public decimal ControlModeID { get; set; }
         public decimal VehicleTypeID { get; set; }
         public string ExpenseTypeName { get; set; }
-        public bool IsActive { get; set; }        
+        public bool IsActive { get; set; }
+        public long SourceFormId { get; set; } = 10;
     }
 }

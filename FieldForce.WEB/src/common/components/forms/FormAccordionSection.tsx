@@ -20,11 +20,10 @@ export default function FormAccordionSection({
       <button
         type="button"
         onClick={() => setIsOpen((p) => !p)}
-        className={`w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition ${
-          isOpen
+        className={`w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition ${isOpen
             ? "rounded-t-xl border-b border-line/70 dark:border-slate-800"
             : "rounded-xl"
-        }`}
+          }`}
       >
         <span className="text-xs font-bold text-primary dark:text-sky-400 tracking-tight">
           {title}

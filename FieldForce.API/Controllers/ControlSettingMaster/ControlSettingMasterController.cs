@@ -106,7 +106,7 @@ namespace FieldForceWeb.API.Controllers.ControlSettingMaster
         public IActionResult DeleteUserOverride([FromBody] ControlSettingDeleteRequest request)
         {
             var conn = GetClaimsValue(SessionValue.connectionString.ToString());
-            var result = _bll.DeleteUserOverride(request?.Id ?? 0, request?.UserId ?? 1, conn);
+            var result = _bll.DeleteUserOverride(request?.Id ?? 0, request?.UserId ?? 1, conn, request?.FormId ?? 0);
             return Ok(result);
         }
 
@@ -117,6 +117,20 @@ namespace FieldForceWeb.API.Controllers.ControlSettingMaster
             var conn = GetClaimsValue(SessionValue.connectionString.ToString());
             var result = _bll.SaveHeaderUdf(request ?? new HeaderUdfSaveRequest(), conn);
             return Ok(result);
+        }
+
+        [HttpGet]
+        [Route(Helpers.APIPrefix + "ControlSettingMaster/udf/get")]
+        public IActionResult GetHeaderUdf([FromQuery] string tableName, [FromQuery] string keyColumnName, [FromQuery] decimal keyId)
+        {
+            var conn = GetClaimsValue(SessionValue.connectionString.ToString());
+            var data = _bll.GetHeaderUdf(tableName, keyColumnName, keyId, conn);
+            return Ok(new StatusCode
+            {
+                Code = (int)HttpStatusCode.OK,
+                Data = data,
+                Message = data != null && data.Count > 0 ? MessageResources.DataFound : MessageResources.DataNotFound
+            });
         }
 
         [HttpGet]

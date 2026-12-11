@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,6 +12,7 @@ namespace FieldForceWeb.Model.ProjectMaster
         public string CountryName { get; set; }
         public string CountryCode { get; set; }
         public bool IsActive { get; set; }
+        public long SourceFormId { get; set; }
         public string DataStatus { get; set; }
     }
 
@@ -20,6 +21,7 @@ namespace FieldForceWeb.Model.ProjectMaster
         public decimal CountryID { get; set; }
         public string CountryName { get; set; }
         public string CountryCode { get; set; }
-        public bool IsActive { get; set; }        
+        public bool IsActive { get; set; }
+        public long SourceFormId { get; set; } = 13;
     }
 }

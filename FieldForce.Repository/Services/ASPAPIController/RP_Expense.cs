@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.ASPAPIController;
 using FieldForceWeb.Model.DropDown;
 using FieldForceWeb.Model.Master;
@@ -68,6 +68,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pFilePath4", expense.FilePath4);
                 parameter.AddParam("@pCategoryMasterId", expense.CategoryMasterId, DbType.Decimal);
                 //parameter.AddParam("@pParameterString", expense.ParameterString);
+                parameter.AddParam("@pSourceFormId", expense.SourceFormId > 0 ? expense.SourceFormId : 207, DbType.Int64);
                 parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);
 
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
@@ -208,6 +209,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pStatusId", expense.StatusId, DbType.Int64);               
                 parameter.AddParam("@pUserId", expense.UserId);
                 parameter.AddParam("@pParameterString", expense.ParameterString);
+                parameter.AddParam("@pSourceFormId", expense.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtAccountMasterDetails, parameter);
                 return dtAccountMasterDetails.ConvertToList<ExpenseEntryList>();
             }
@@ -230,6 +232,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pExpenseId", expense.ExpenseId, DbType.Int64);                
                 parameter.AddParam("@pUserId", expense.UserId);
                 parameter.AddParam("@pParameterString", expense.ParameterString);
+                parameter.AddParam("@pSourceFormId", expense.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtAccountMasterDetails, parameter);
                 return dtAccountMasterDetails.ConvertToList<Expense>();
             }

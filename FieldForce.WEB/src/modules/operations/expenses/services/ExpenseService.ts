@@ -1,9 +1,9 @@
 import { apiRequest } from "../../../../api/httpClient";
-import { API_CONFIG } from "../../../../common/config/api.config";
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 import type { ApiStatusResponse } from "../../../../api/services/authService";
 import type { ExpenseRequest } from "../types/Expense.types";
 
-const BASE = `${API_CONFIG.apiPrefix}/Expenses`;
+const BASE = API_ENDPOINTS.EXPENSES_BASE;
 
 export interface ExpenseFilterParams {
   userId?: number;
@@ -40,43 +40,43 @@ export const expenseMassApprove = (items: ExpenseApprovePayload[]) =>
   });
 
 export const expenseUserDropdown = () =>
-  apiRequest<unknown[]>("/api/UserProfile/GetUserList", {
+  apiRequest<unknown[]>(API_ENDPOINTS.LOOKUP_USER_LIST, {
     method: "POST",
     body: { userId: 0 },
   });
 
 export const expenseCompanyDropdown = (userId = 0) =>
-  apiRequest<unknown[]>("/api/CompanyMaster/CompanyMasterGet", {
+  apiRequest<unknown[]>(API_ENDPOINTS.LOOKUP_COMPANY_LIST, {
     method: "POST",
     body: { companyMasterId: 0, userId, parameterString: "" },
   });
 
-export const expenseEntryList = (userId = 0, fromDate = "01/01/2024", toDate?: string) => {
+export const expenseEntryList = (userId = 0, fromDate = "2024-01-01", toDate?: string, sourceFormId = 0) => {
   const now = new Date();
   const fmt = (d: Date) =>
-    `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-  return apiRequest<unknown>("/api/Expense/GetExpenseEntryList", {
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return apiRequest<unknown>(API_ENDPOINTS.EXPENSE_ENTRY_LIST, {
     method: "POST",
-    body: { userId, fromDate, toDate: toDate ?? fmt(now) },
+    body: { userId, fromDate, toDate: toDate ?? fmt(now), sourceFormId },
   });
 };
 
 export const expenseList = expenseEntryList;
 
 export const expenseGetById = (id: number, userId = 0) =>
-  apiRequest<unknown>("/api/Expense/GetExpenseEntryDetails", {
+  apiRequest<unknown>(API_ENDPOINTS.EXPENSE_ENTRY_DETAILS, {
     method: "POST",
     body: { expenseId: id, userId },
   });
 
 export const expenseInsertUpdate = (payload: ExpenseRequest) =>
-  apiRequest<unknown>("/api/Expense/ExpenseInsertUpdate", {
+  apiRequest<unknown>(API_ENDPOINTS.EXPENSE_SAVE, {
     method: "POST",
     body: payload,
   });
 
 export const expenseDelete = (id: number, userId = 0) =>
-  apiRequest<unknown>("/api/Expense/ExpenseDelete", {
+  apiRequest<unknown>(API_ENDPOINTS.EXPENSE_DELETE, {
     method: "POST",
     body: { expenseId: id, userId },
   });

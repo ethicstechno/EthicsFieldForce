@@ -1,6 +1,7 @@
 import { apiRequest } from "../../../../api/httpClient";
 import type { TourPlanRequest } from "../types/TourPlan.types";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 function fmtDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -16,12 +17,12 @@ function getDateBounds() {
 
 export const tourPlanList = (userId = 0, fromDate?: string, toDate?: string) => {
   const bounds = getDateBounds();
-  return apiRequest<unknown>("/api/Trip/TourPlanGet", {
+  return apiRequest<unknown>(API_ENDPOINTS.TOUR_PLAN_GET, {
     method: "POST",
     body: {
       tourPlanId: 0,
       userId,
-      fromDate: fromDate || bounds.firstOfMonth,
+      fromDate: fromDate || "2024-01-01",
       toDate: toDate || bounds.endOfMonth,
       parameterString: "",
     },
@@ -29,13 +30,13 @@ export const tourPlanList = (userId = 0, fromDate?: string, toDate?: string) => 
 };
 
 export const tourPlanInsertUpdate = (payload: TourPlanRequest) =>
-  apiRequest<unknown>("/api/Trip/TourPlanInsertUpdate", {
+  apiRequest<unknown>(API_ENDPOINTS.TOUR_PLAN_SAVE, {
     method: "POST",
     body: payload,
   });
 
 export const tourPlanDelete = (id: number, userId = 0) =>
-  apiRequest<unknown>("/api/Trip/TourPlanDelete", {
+  apiRequest<unknown>(API_ENDPOINTS.TOUR_PLAN_DELETE, {
     method: "POST",
     body: { tourPlanId: id, userId },
   });

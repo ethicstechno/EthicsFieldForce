@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faSpinner,
@@ -33,6 +34,7 @@ interface DataTableTableProps<T extends Record<string, unknown>> {
   onClone?: (row: T) => void;
   onPrint?: (row: T) => void;
   onApprove?: (row: T) => void;
+  extraRowActions?: (row: T) => ReactNode;
   onRowClick?: (row: T) => void;
 }
 
@@ -67,12 +69,13 @@ export default function DataTableTable<T extends Record<string, unknown>>({
   onClone,
   onPrint,
   onApprove,
+  extraRowActions,
   onRowClick,
 }: DataTableTableProps<T>) {
-  const hasActions = Boolean(onView || onEdit || onDelete || onClone || onPrint || onApprove);
+  const hasActions = Boolean(onView || onEdit || onDelete || onClone || onPrint || onApprove || extraRowActions);
   const allChecked =
     data.length > 0 && data.every((row, idx) => selectedKeys.has(getRowKey(row, idx)));
-  const colSpan = columns.length + 1 + (selectable ? 1 : 0);
+  const colSpan = columns.length + 1 + (selectable ? 1 : 0) + (hasActions ? 1 : 0);
 
   return (
     <div className="overflow-auto max-h-[calc(100vh-275px)]">
@@ -135,6 +138,11 @@ export default function DataTableTable<T extends Record<string, unknown>>({
                 </th>
               );
             })}
+            {hasActions && (
+              <th className="md:hidden sticky right-0 z-30 p-2 font-semibold whitespace-nowrap select-none border-b border-l border-line/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-center w-1">
+                Action
+              </th>
+            )}
           </tr>
         </thead>
 
@@ -198,7 +206,7 @@ export default function DataTableTable<T extends Record<string, unknown>>({
                           return col.render ? col.render(cellVal, row, idx) : String(cellVal ?? "—");
                         })()}
                         {isLastCol && hasActions && (
-                          <div className="absolute right-0 top-1/2 -translate-y-1/2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity duration-150 z-20">
+                          <div className="hidden md:block absolute right-0 top-1/2 -translate-y-1/2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity duration-150 z-20">
                             <TableActionButtons
                               row={row}
                               onView={onView}
@@ -207,12 +215,31 @@ export default function DataTableTable<T extends Record<string, unknown>>({
                               onClone={onClone}
                               onPrint={onPrint}
                               onApprove={onApprove}
+                              extraRowActions={extraRowActions}
                             />
                           </div>
                         )}
                       </td>
                     );
                   })}
+                  {hasActions && (
+                    <td
+                      className="md:hidden sticky right-0 z-10 p-1.5 border-b border-l border-line/80 dark:border-slate-800 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800 text-center whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <TableActionButtons
+                        row={row}
+                        onView={onView}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                        onClone={onClone}
+                        onPrint={onPrint}
+                        onApprove={onApprove}
+                        extraRowActions={extraRowActions}
+                        compact
+                      />
+                    </td>
+                  )}
                 </tr>
               );
             })

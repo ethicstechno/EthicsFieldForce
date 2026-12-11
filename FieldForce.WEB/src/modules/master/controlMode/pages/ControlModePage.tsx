@@ -5,6 +5,7 @@ import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings, renderStatusBadge } from "../../../../common/utils/controlSettingColumnUtils";
 import AddControlMode from "../components/AddControlMode";
 import { controlModeList, controlModeDelete } from "../services/ControlModeService";
@@ -16,13 +17,16 @@ const DEFAULT_COLUMNS: ColumnDef<ControlModeItem>[] = [
 ];
 
 export default function ControlModePage() {
-  
-  const listService = useCallback(() => controlModeList(), []);
+  const { SourceFormId, searchParams } = usePageParams();
+  const effectiveFormId =
+    searchParams.get("f") || searchParams.get("formId") ? SourceFormId : 9;
+
+  const listService = useCallback(() => controlModeList(effectiveFormId), [effectiveFormId]);
 
   const master = useMasterPage<ControlModeItem>({
     defaultTitle: "Control Mode",
     defaultSubtitle: "Configure dynamic field and form control modes.",
-    formId: 9,
+    formId: effectiveFormId,
     listService,
     deleteService: (row) => controlModeDelete(Number(row.controlModeID ?? 0)),
     idField: "controlModeID",
@@ -35,12 +39,12 @@ export default function ControlModePage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
-        showAdd={true}
-        onAdd={master.handleAdd}
+        showAdd={master.permissions.allowAdd}
+        onAdd={master.permissions.allowAdd ? master.handleAdd : undefined}
         onRefresh={() => void master.refresh()}
         showConfigure={true}
         onConfigure={master.openConfigure}
@@ -58,9 +62,9 @@ export default function ControlModePage() {
         onRowsPerPageChange={master.setPageSize}
         searchValue={master.searchString}
         onSearch={master.handleSearch}
-        onView={master.handleView}
-        onEdit={master.handleEdit}
-        onDelete={master.setDeleteTarget}
+        onView={master.permissions.allowView ? master.handleView : undefined}
+        onEdit={master.permissions.allowEdit ? master.handleEdit : undefined}
+        onDelete={master.permissions.allowDelete ? master.setDeleteTarget : undefined}
       />
 
       <AddControlMode
@@ -71,7 +75,10 @@ export default function ControlModePage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

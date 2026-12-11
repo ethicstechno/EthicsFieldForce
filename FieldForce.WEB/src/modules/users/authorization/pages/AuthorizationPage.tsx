@@ -88,8 +88,8 @@ export default function AuthorizationPage() {
       const list = Array.isArray(res)
         ? (res as Record<string, unknown>[])
         : Array.isArray((res as { data?: unknown })?.data)
-        ? ((res as { data: Record<string, unknown>[] }).data)
-        : [];
+          ? ((res as { data: Record<string, unknown>[] }).data)
+          : [];
       setPendingRows(list);
       setPage(1);
     } catch {
@@ -180,7 +180,7 @@ export default function AuthorizationPage() {
       if (res?.success !== false) {
         master.showToast(
           res?.returnMessage ||
-            `${actionModal.rows.length} ${selectedDocName}(s) ${actionModal.isApprove ? "approved" : "rejected"} successfully.`,
+          `${actionModal.rows.length} ${selectedDocName}(s) ${actionModal.isApprove ? "approved" : "rejected"} successfully.`,
           "success"
         );
         setActionModal(null);
@@ -197,7 +197,7 @@ export default function AuthorizationPage() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -222,11 +222,10 @@ export default function AuthorizationPage() {
               key={name}
               type="button"
               onClick={() => setSelectedDocName(name)}
-              className={`text-left rounded-xl border p-3.5 transition shadow-sm flex items-center justify-between ${
-                isActive
-                  ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary/30"
-                  : "border-line dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary/40"
-              }`}
+              className={`text-left rounded-xl border p-3.5 transition shadow-sm flex items-center justify-between ${isActive
+                ? "border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary/30"
+                : "border-line dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary/40"
+                }`}
             >
               <div className="space-y-0.5">
                 <div className="text-xs font-bold text-gray-800 dark:text-slate-100 flex items-center gap-1.5">
@@ -236,11 +235,10 @@ export default function AuthorizationPage() {
                 <div className="text-[11px] text-secondary-sub">Pending Approvals</div>
               </div>
               <span
-                className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                  count > 0
-                    ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
-                    : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                }`}
+                className={`px-2.5 py-1 rounded-full text-xs font-bold ${count > 0
+                  ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                  : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                  }`}
               >
                 {count}
               </span>
@@ -293,9 +291,9 @@ export default function AuthorizationPage() {
 
       {/* Approve / Reject Remarks Modal */}
       {actionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2">
           <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]" onClick={() => !submitting && setActionModal(null)} />
-          <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-2xl p-5 space-y-4">
+          <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-2xl p-5 space-y-2">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-gray-800 dark:text-white">
                 {actionModal.isApprove ? "Approve" : "Reject"} {selectedDocName} ({actionModal.rows.length})
@@ -336,9 +334,8 @@ export default function AuthorizationPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleConfirmDecision()}
-                className={`px-4 py-1.5 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 ${
-                  actionModal.isApprove ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"
-                }`}
+                className={`px-4 py-1.5 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 ${actionModal.isApprove ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"
+                  }`}
               >
                 <FontAwesomeIcon icon={actionModal.isApprove ? faCheck : faXmark} />
                 <span>{submitting ? "Processing..." : actionModal.isApprove ? "Confirm Approve" : "Confirm Reject"}</span>

@@ -1,4 +1,5 @@
 import { useMemo, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFileLines, faLayerGroup, faSave, faSpinner, faXmark } from "@fortawesome/free-solid-svg-icons";
 import {
@@ -13,6 +14,7 @@ import { CONTROL_TYPES, DATA_TYPES, ToggleSwitch } from "./ControlSettingHelpers
 export type AddFieldType = "Tab" | "Section" | "Field";
 
 export interface AddModalState {
+  editingClientId?: number | null;
   fieldType: AddFieldType;
   tabName: string;
   sectionName: string;
@@ -92,8 +94,14 @@ export default function AddFieldModal({
 
   if (!isOpen) return null;
 
-  const title =
-    form.fieldType === "Tab" ? "Add Tab" : form.fieldType === "Section" ? "Add Section" : "Add Field";
+  const isEditing = Boolean(form.editingClientId && form.editingClientId > 0);
+  const title = isEditing
+    ? "Edit Field"
+    : form.fieldType === "Tab"
+      ? "Add Tab"
+      : form.fieldType === "Section"
+        ? "Add Section"
+        : "Add Field";
   const subtitle =
     form.fieldType === "Tab"
       ? "Configure a new tab for your form layout"
@@ -101,11 +109,11 @@ export default function AddFieldModal({
         ? "Configure a new section container"
         : "Configure a new field for your table";
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-line dark:border-slate-800">
-        <div className="px-6 py-4 bg-[#004c9e] text-white flex items-center justify-between">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2">
+      <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs animate-fade-in" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-3xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-line dark:border-slate-800 animate-scale-in">
+        <div className="px-6 py-4 bg-[#004c9e] text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center">
               <FontAwesomeIcon icon={faFileLines} />
@@ -314,7 +322,7 @@ export default function AddFieldModal({
                 </div>
               )}
 
-              <div className="p-4 rounded-xl border border-line dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+              <div className="p-4 rounded-xl border border-line dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-secondary dark:text-white">
                     FIELD PROPERTIES
@@ -385,6 +393,7 @@ export default function AddFieldModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

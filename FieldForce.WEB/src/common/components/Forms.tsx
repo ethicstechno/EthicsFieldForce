@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faSearch,
@@ -138,6 +139,7 @@ export interface FormPhoneInputProps extends FormBaseProps {
   onChange: (val: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  maxLength?: number;
 }
 
 export function FormPhoneInput({
@@ -147,6 +149,7 @@ export function FormPhoneInput({
   placeholder = "Enter phone number",
   className = "",
   disabled = false,
+  maxLength,
   id,
   name,
   required,
@@ -164,6 +167,7 @@ export function FormPhoneInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         disabled={disabled}
+        maxLength={maxLength}
         required={required}
         className={`${INPUT_BASE} ${borderClass(error)}`}
       />
@@ -256,17 +260,57 @@ export function FormSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(INITIAL_OPTION_LIMIT);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number }>({
+    top: 0,
+    left: 0,
+    width: 200,
+  });
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const updateMenuPosition = useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const estimatedHeight = Math.min(260, Math.max(88, options.length * 32 + 44));
+    const top =
+      spaceBelow < estimatedHeight && rect.top > estimatedHeight
+        ? rect.top - estimatedHeight - 4
+        : rect.bottom + 4;
+    setMenuPos({
+      top: Math.max(8, top),
+      left: Math.max(8, rect.left),
+      width: rect.width,
+    });
+  }, [options.length]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!dropdownRef.current || !dropdownRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updateMenuPosition();
+    const onReposition = () => updateMenuPosition();
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
+    return () => {
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
+    };
+  }, [open, updateMenuPosition]);
 
   const selected = options.find((o) => String(o.value) === String(value ?? ""));
   const filtered = useMemo(() => {
@@ -297,13 +341,17 @@ export function FormSelect({
     <div ref={containerRef} className={`relative flex flex-col gap-1 w-full ${className}`}>
       <FieldLabel htmlFor={id || name} label={label} required={required} />
       <button
+        ref={triggerRef}
         type="button"
         id={id}
         disabled={disabled}
         onClick={() => {
           setOpen((p) => {
             const next = !p;
-            if (next) setVisibleCount(INITIAL_OPTION_LIMIT);
+            if (next) {
+              setVisibleCount(INITIAL_OPTION_LIMIT);
+              updateMenuPosition();
+            }
             return next;
           });
           setQuery("");
@@ -316,61 +364,76 @@ export function FormSelect({
         <FontAwesomeIcon icon={faChevronDown} className="h-3 w-3 text-gray-400" />
       </button>
 
-      {open && !disabled && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg shadow-lg overflow-hidden">
-          {options.length > 5 && (
-            <div className="p-1.5 border-b border-gray-100 dark:border-slate-800">
-              <input
-                type="text"
-                autoFocus
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setVisibleCount(INITIAL_OPTION_LIMIT);
-                }}
-                placeholder="Search..."
-                className="w-full px-2.5 py-1 text-xs rounded border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none"
-              />
-            </div>
-          )}
-          <div className="max-h-52 overflow-y-auto" onScroll={handleListScroll}>
-            {visibleOptions.length === 0 ? (
-              <div className="px-3 py-2 text-xs text-gray-400">No options</div>
-            ) : (
-              <>
-                {visibleOptions.map((opt) => {
-                  const isSel = String(opt.value) === String(value ?? "");
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        onChange(String(opt.value));
-                        setOpen(false);
-                      }}
-                      className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 ${
-                        isSel ? "bg-primary/5 text-primary font-semibold" : ""
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      {isSel && <FontAwesomeIcon icon={faCheck} className="h-3 w-3" />}
-                    </button>
-                  );
-                })}
-                {hasMore && (
-                  <button
-                    type="button"
-                    onClick={loadMore}
-                    className="w-full px-3 py-1.5 text-center text-[11px] font-medium text-primary hover:bg-slate-50 dark:hover:bg-slate-800 border-t border-gray-100 dark:border-slate-800"
-                  >
-                    Showing {visibleOptions.length} of {filtered.length} — Load {Math.min(OPTION_LOAD_STEP, filtered.length - visibleOptions.length)} more
-                  </button>
-                )}
-              </>
+      {open && !disabled && (() => {
+        const dropdownEl = (
+          <div
+            ref={dropdownRef}
+            style={{
+              position: "fixed",
+              top: menuPos.top,
+              left: menuPos.left,
+              width: menuPos.width,
+            }}
+            className="z-[10060] bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg shadow-xl overflow-hidden"
+          >
+            {options.length > 5 && (
+              <div className="p-1.5 border-b border-gray-100 dark:border-slate-800">
+                <input
+                  type="text"
+                  autoFocus
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setVisibleCount(INITIAL_OPTION_LIMIT);
+                  }}
+                  placeholder="Search..."
+                  className="w-full px-2.5 py-1 text-xs rounded border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none"
+                />
+              </div>
             )}
+            <div className="max-h-52 overflow-y-auto" onScroll={handleListScroll}>
+              {visibleOptions.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-gray-400">No options</div>
+              ) : (
+                <>
+                  {visibleOptions.map((opt) => {
+                    const isSel = String(opt.value) === String(value ?? "");
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          onChange(String(opt.value));
+                          setOpen(false);
+                        }}
+                        className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 ${
+                          isSel ? "bg-primary/5 text-primary font-semibold" : ""
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {isSel && <FontAwesomeIcon icon={faCheck} className="h-3 w-3" />}
+                      </button>
+                    );
+                  })}
+                  {hasMore && (
+                    <button
+                      type="button"
+                      onClick={loadMore}
+                      className="w-full px-3 py-1.5 text-center text-[11px] font-medium text-primary hover:bg-slate-50 dark:hover:bg-slate-800 border-t border-gray-100 dark:border-slate-800"
+                    >
+                      Showing {visibleOptions.length} of {filtered.length} — Load {Math.min(OPTION_LOAD_STEP, filtered.length - visibleOptions.length)} more
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+
+        return typeof document !== "undefined"
+          ? createPortal(dropdownEl, document.body)
+          : dropdownEl;
+      })()}
     </div>
   );
 }
@@ -528,6 +591,31 @@ export interface FormDateProps extends FormBaseProps {
   includeTime?: boolean;
 }
 
+function normalizeDateInputValue(raw: string | null | undefined, includeTime: boolean): string {
+  const s = String(raw ?? "").trim();
+  if (!s) return "";
+
+  const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
+  if (isoMatch) {
+    if (!includeTime) return isoMatch[1];
+    return `${isoMatch[1]}T${isoMatch[2] || "00:00"}`;
+  }
+
+  const dmyMatch = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})(?:[T ](\d{2}:\d{2}))?/);
+  if (dmyMatch) {
+    const ymd = `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`;
+    if (!includeTime) return ymd;
+    return `${ymd}T${dmyMatch[4] || "00:00"}`;
+  }
+
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const ymd = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (!includeTime) return ymd;
+  return `${ymd}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function FormDate({
   label,
   value,
@@ -541,6 +629,7 @@ export function FormDate({
   error,
 }: FormDateProps) {
   const uniqueId = id || name || undefined;
+  const normalizedValue = normalizeDateInputValue(value, includeTime);
   return (
     <div className={`flex flex-col gap-1 w-full ${className}`}>
       <FieldLabel htmlFor={uniqueId} label={label} required={required} />
@@ -548,7 +637,7 @@ export function FormDate({
         id={uniqueId}
         name={name}
         type={includeTime ? "datetime-local" : "date"}
-        value={value ?? ""}
+        value={normalizedValue}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         required={required}

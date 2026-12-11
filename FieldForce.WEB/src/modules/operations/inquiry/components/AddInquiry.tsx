@@ -11,6 +11,7 @@ import { apiRequest } from "../../../../api/httpClient";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { inquiryGetById, inquiryInsertUpdate } from "../services/InquiryService";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 interface AddInquiryProps {
   isOpen: boolean;
   onClose: () => void;
@@ -19,8 +20,11 @@ interface AddInquiryProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
   suggestedDocNo?: string;
+  sourceFormId?: number;
 }
 
 const getTodayISO = () => {
@@ -67,8 +71,11 @@ export default function AddInquiry({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
   suggestedDocNo = "",
+  sourceFormId = 212,
 }: AddInquiryProps) {
   const { user } = useAuth();
   const userId = Number((user as Record<string, unknown> | null)?.userID ?? (user as Record<string, unknown> | null)?.userId ?? 0);
@@ -77,6 +84,7 @@ export default function AddInquiry({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const partyCacheRef = useRef<Record<string, unknown>[] | null>(null);
+  const initialDetailIdsRef = useRef<number[]>([]);
 
   useTransactionUdfFormulas(addSettings, formData, setFormData);
 
@@ -90,6 +98,7 @@ export default function AddInquiry({
     if (!recordIdToEdit) {
       setFormData({ ...DEFAULT_FORM, inquiryDate: getTodayISO() });
       setItems([]);
+      initialDetailIdsRef.current = [];
       return;
     }
     const baseRow = selectedRowRef.current;
@@ -105,7 +114,7 @@ export default function AddInquiry({
       .then((res) => {
         if (cancelled) return;
         const mapDetailItem = (d: Record<string, unknown>): TransactionLineItem => ({
-          inquiryDetailsId: Number(d.inquiryDetailsId ?? 0),
+          inquiryDetailsId: Number(d.inquiryDetailsId ?? d.curentDocumentDetailsId ?? 0),
           productId: Number(d.productId ?? 0),
           productName: String(d.productName ?? ""),
           unit: String(d.unit ?? "BOX"),
@@ -141,9 +150,15 @@ export default function AddInquiry({
           setFormData(merged);
           const rawDetails = (row.inquiryDetails ?? row.InquiryDetails) as Record<string, unknown>[] | undefined;
           if (Array.isArray(rawDetails)) {
-            setItems(rawDetails.map(mapDetailItem));
+            const mapped = rawDetails.map(mapDetailItem);
+            setItems(mapped);
+            initialDetailIdsRef.current = mapped.map((m) => Number(m.inquiryDetailsId ?? 0)).filter((id) => id > 0);
           } else if (rows.some((r) => Number(r.productId ?? 0) > 0)) {
-            setItems(rows.filter((r) => Number(r.productId ?? 0) > 0).map(mapDetailItem));
+            const mapped = rows.filter((r) => Number(r.productId ?? 0) > 0).map(mapDetailItem);
+            setItems(mapped);
+            initialDetailIdsRef.current = mapped.map((m) => Number(m.inquiryDetailsId ?? 0)).filter((id) => id > 0);
+          } else {
+            initialDetailIdsRef.current = [];
           }
         };
         if (Array.isArray(res)) {
@@ -172,30 +187,40 @@ export default function AddInquiry({
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
-    if (name === "accountMasterId" && value) {
-      const targetId = Number(value);
-      const applyParty = (list: Record<string, unknown>[]) => {
-        const party = list.find((p) => Number(p.accountMasterId ?? 0) === targetId);
-        if (!party) return;
-        setFormData((prev) => ({
-          ...prev,
-          accountName: String(party.accountName ?? prev.accountName ?? ""),
-          contactPersonName: String(party.contactPersonName ?? prev.contactPersonName ?? ""),
-        }));
-      };
-      if (partyCacheRef.current) {
-        applyParty(partyCacheRef.current);
-      } else {
-        void apiRequest<Record<string, unknown>[]>("/api/AccountMaster/GetPartyDealerList", {
-          method: "POST",
-          body: { userId },
-        }).then((res) => {
-          if (Array.isArray(res)) {
-            partyCacheRef.current = res;
-            applyParty(res);
-          }
-        });
-      }
+    if (name !== "accountMasterId" && name !== "distributorAccountMasterId") return;
+
+    const isDistributor = name === "distributorAccountMasterId";
+    const nameField = isDistributor ? "distributorAccountName" : "accountName";
+    const contactField = isDistributor ? "architectName" : "contactPersonName";
+    const targetId = Number(value || 0);
+
+    if (!targetId) {
+      setFormData((prev) => ({ ...prev, [nameField]: "", [contactField]: "" }));
+      return;
+    }
+
+    const applyParty = (list: Record<string, unknown>[]) => {
+      const party = list.find((p) => Number(p.accountMasterId ?? 0) === targetId);
+      if (!party) return;
+      setFormData((prev) => ({
+        ...prev,
+        [nameField]: String(party.accountName ?? prev[nameField] ?? ""),
+        [contactField]: String(party.contactPersonName ?? ""),
+      }));
+    };
+
+    if (partyCacheRef.current) {
+      applyParty(partyCacheRef.current);
+    } else {
+      void apiRequest<Record<string, unknown>[]>(API_ENDPOINTS.PARTY_DEALER_LIST, {
+        method: "POST",
+        body: { userId },
+      }).then((res) => {
+        if (Array.isArray(res)) {
+          partyCacheRef.current = res;
+          applyParty(res);
+        }
+      });
     }
   };
 
@@ -241,7 +266,28 @@ export default function AddInquiry({
         inquiryDate: normalizeDateISO(formData.inquiryDate),
         inquiryAmount: Number(totalAmount.toFixed(2)),
         totalQuantity: Number(totalQty.toFixed(3)),
-        inquiryDetails: items.filter((it) => Number(it.productId) > 0),
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 212,
+        inquiryDetails: (() => {
+          const active = items
+            .filter((it) => Number(it.productId) > 0)
+            .map((it) => ({
+              ...it,
+              inquiryDetailsId: Number(it.inquiryDetailsId ?? 0),
+              inquiryId: toNum(formData.inquiryId),
+              userId,
+            }));
+          const activeIds = new Set(active.map((a) => a.inquiryDetailsId).filter((id) => id > 0));
+          const deleted = initialDetailIdsRef.current
+            .filter((id) => !activeIds.has(id))
+            .map((id) => ({
+              inquiryDetailsId: id,
+              inquiryId: toNum(formData.inquiryId),
+              productId: 0,
+              quantity: 0,
+              userId,
+            }));
+          return [...active, ...deleted];
+        })(),
       };
       const udfPayload = buildUdfSqlPayload(addSettings, normalizedForm);
       const submitBody = udfPayload.hasUdf ? { ...normalizedForm, ...udfPayload, userId } : { ...normalizedForm, userId };
@@ -302,6 +348,8 @@ export default function AddInquiry({
       loading={loading}
       isViewMode={isViewMode}
       isEdit={Boolean(recordIdToEdit)}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       addSettings={addSettings}
       formData={formData}
       onFieldChange={handleFieldChange}

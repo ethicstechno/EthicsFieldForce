@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.Common;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository;
@@ -60,7 +60,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
             }
             return statusCode;
         }
-        public StatusCode Search(string parameterString, string connectionString)
+        public StatusCode Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             StatusCode statusCode = new StatusCode();
             try
@@ -69,7 +69,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
                 //{
                 //    parameterString = string.Format("CM.ControlModeName  like '%{0}%'", parameterString);
                 //}
-                var dtControlMode = oRP_ControlMode.Search(parameterString, connectionString);
+                var dtControlMode = oRP_ControlMode.Search(parameterString, connectionString, sourceFormId);
                 if (dtControlMode != null)
                 {
                     statusCode.Code = (int)HttpStatusCode.OK;
@@ -102,7 +102,8 @@ namespace FieldForceWeb.BLL.ProjectMaster
             try
             {
                 oRP_ControlMode = new RP_ControlMode(context);
-                var dtControlMode = oRP_ControlMode.Search("", connectionString);
+                long effectiveSourceFormId = controlMode.SourceFormId > 0 ? controlMode.SourceFormId : 9;
+                var dtControlMode = oRP_ControlMode.Search("", connectionString, effectiveSourceFormId);
                 int count = 0;
                 if (dtControlMode != null)
                 {                    

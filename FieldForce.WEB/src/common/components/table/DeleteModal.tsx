@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTriangleExclamation, faSpinner } from "@fortawesome/free-solid-svg-icons";
 
@@ -24,10 +25,10 @@ export default function DeleteModal({
 }: DeleteModalProps) {
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-950/50" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2">
+      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-950 text-red-600 flex items-center justify-center shrink-0">
             <FontAwesomeIcon icon={faTriangleExclamation} />
@@ -71,6 +72,7 @@ export default function DeleteModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

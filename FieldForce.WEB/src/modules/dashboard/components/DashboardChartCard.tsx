@@ -144,10 +144,10 @@ export default function DashboardChartCard({
     return (
         <div
             id={id}
-            className={`flex flex-col bg-white dark:bg-slate-900/90 rounded-2xl border border-gray-100 dark:border-slate-800/80 p-4 transition-colors min-w-0 max-w-full overflow-hidden ${className}`}
+            className={`flex flex-col bg-white dark:bg-slate-900/90 rounded-2xl border border-gray-100 dark:border-slate-800/80 p-2 transition-colors min-w-0 max-w-full overflow-hidden ${className}`}
             style={{ boxShadow: "0 1px 4px 0 rgba(0,0,0,0.04)" }}
         >
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
                 <div className="min-w-0 flex-1">
                     <h3 className="text-[13px] font-semibold text-gray-800 dark:text-slate-100 leading-tight truncate max-sm:whitespace-normal max-sm:overflow-visible max-sm:text-clip max-sm:break-words">
                         {t(title)}

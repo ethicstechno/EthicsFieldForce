@@ -5,6 +5,7 @@ import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
 import AddMediaLibrary from "../components/AddMediaLibrary";
 import { mediaLibraryDelete, mediaLibraryList } from "../services/MediaLibraryService";
@@ -16,12 +17,16 @@ const DEFAULT_COLUMNS: ColumnDef<MediaLibraryItem>[] = [
 ];
 
 export default function MediaLibraryPage() {
-  const listService = useCallback(() => mediaLibraryList(), []);
+  const { SourceFormId, searchParams } = usePageParams();
+  const effectiveFormId =
+    searchParams.get("f") || searchParams.get("formId") ? SourceFormId : 232;
+
+  const listService = useCallback(() => mediaLibraryList(effectiveFormId), [effectiveFormId]);
 
   const master = useMasterPage<MediaLibraryItem>({
     defaultTitle: "Media Library",
     defaultSubtitle: "Manage product brochures, catalogs, and media assets.",
-    formId: 232,
+    formId: effectiveFormId,
     listService,
     deleteService: (row) => mediaLibraryDelete(Number(row.mediaId ?? 0)),
     idField: "mediaId",
@@ -34,7 +39,7 @@ export default function MediaLibraryPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -70,7 +75,10 @@ export default function MediaLibraryPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

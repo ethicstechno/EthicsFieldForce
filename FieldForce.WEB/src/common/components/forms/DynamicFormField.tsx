@@ -18,22 +18,22 @@ export interface FieldDefinition {
   name: string;
   label: string;
   type:
-    | "text"
-    | "number"
-    | "email"
-    | "password"
-    | "textarea"
-    | "checkbox"
-    | "toggle"
-    | "date"
-    | "datetime"
-    | "time"
-    | "select"
-    | "multiselect"
-    | "radio"
-    | "phone"
-    | "file"
-    | "button";
+  | "text"
+  | "number"
+  | "email"
+  | "password"
+  | "textarea"
+  | "checkbox"
+  | "toggle"
+  | "date"
+  | "datetime"
+  | "time"
+  | "select"
+  | "multiselect"
+  | "radio"
+  | "phone"
+  | "file"
+  | "button";
   required?: boolean;
   placeholder?: string;
   maxLength?: number;
@@ -72,8 +72,8 @@ function ImageUploadCard({
   const resolvedSrc = !cleanValue
     ? ""
     : cleanValue.startsWith("data:") || cleanValue.startsWith("http://") || cleanValue.startsWith("https://")
-    ? cleanValue
-    : `${API_CONFIG.baseUrl.replace(/\/$/, "")}/${cleanValue.replace(/^\/+/, "")}`;
+      ? cleanValue
+      : `${API_CONFIG.baseUrl.replace(/\/$/, "")}/${cleanValue.replace(/^\/+/, "")}`;
   const hasPreview = Boolean(resolvedSrc);
 
   return (
@@ -143,13 +143,12 @@ function ImageUploadCard({
             setDragging(false);
             handleFile(e.dataTransfer.files?.[0]);
           }}
-          className={`rounded-xl border-2 border-dashed p-4 flex flex-col items-center justify-center gap-1.5 text-center transition min-h-[116px] ${
-            disabled
+          className={`rounded-xl border-2 border-dashed p-2 flex flex-col items-center justify-center gap-1.5 text-center transition min-h-[116px] ${disabled
               ? "border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 opacity-60 cursor-not-allowed"
               : dragging
-              ? "border-primary bg-primary/5 cursor-pointer"
-              : "border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 hover:border-primary/60 hover:bg-primary/[0.03] cursor-pointer"
-          }`}
+                ? "border-primary bg-primary/5 cursor-pointer"
+                : "border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 hover:border-primary/60 hover:bg-primary/[0.03] cursor-pointer"
+            }`}
         >
           <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">
             <FontAwesomeIcon icon={disabled ? faImage : faCloudArrowUp} className="text-sm" />
@@ -316,6 +315,7 @@ export default function DynamicFormField({
           label={field.label}
           required={field.required}
           disabled={disabled}
+          maxLength={field.maxLength}
           value={String(value ?? "")}
           placeholder={field.placeholder}
           onChange={(val) => onChange(field.name, val)}
@@ -332,7 +332,16 @@ export default function DynamicFormField({
           disabled={disabled}
           value={value === null || value === undefined ? "" : String(value)}
           placeholder={field.placeholder}
-          onChange={(val) => onChange(field.name, val === "" ? "" : Number(val))}
+          onChange={(val) => {
+            if (val === "") {
+              onChange(field.name, "");
+              return;
+            }
+            if (field.maxLength && field.maxLength > 0 && val.replace(/[^0-9]/g, "").length > field.maxLength) {
+              return;
+            }
+            onChange(field.name, Number(val));
+          }}
         />
       );
 

@@ -1,4 +1,4 @@
-﻿SET ANSI_NULLS ON
+SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
@@ -13,6 +13,7 @@ CREATE TABLE [dbo].[DashboardComponentFilterMapping](
 	[CreatedDateTime] [datetime] NULL,
 	[UpdatedByUserMasterId] [bigint] NULL,
 	[UpdatedDateTime] [datetime] NULL,
+	[IsMandatory] [bit] NOT NULL CONSTRAINT [DF_DashboardComponentFilterMapping_IsMandatory] DEFAULT ((0)),
  CONSTRAINT [PK_DashboardComponentFilterMapping] PRIMARY KEY CLUSTERED 
 (
 	[DashboardComponentFilterMappingId] ASC

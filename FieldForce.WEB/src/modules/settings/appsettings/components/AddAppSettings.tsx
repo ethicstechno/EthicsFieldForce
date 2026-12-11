@@ -20,21 +20,21 @@ interface AddAppSettingsProps {
   addSettings?: ControlSettingItem[];
 }
 
-const DEFAULT_FORM: Record<string, unknown> = {"dynamicPageId":0,"dynamicPageName":""};
+const DEFAULT_FORM: Record<string, unknown> = { "dynamicPageId": 0, "dynamicPageName": "" };
 
-const FALLBACK_FIELDS: FieldDefinition[] = [{"name":"dynamicPageName","label":"Page Name","type":"text"}];
+const FALLBACK_FIELDS: FieldDefinition[] = [{ "name": "dynamicPageName", "label": "Page Name", "type": "text" }];
 
 export default function AddAppSettings({
   isOpen,
   onClose,
   recordIdToEdit,
   selectedRow = null,
-  
+
   onSaveError,
   isViewMode = false,
   addSettings = [],
 }: AddAppSettingsProps) {
-    const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
+  const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const loading = false;
   const saving = false;
 
@@ -105,7 +105,7 @@ export default function AddAppSettings({
           Loading...
         </div>
       ) : (
-        <form id="add-appSettings-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-appSettings-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout
               settings={addSettings}

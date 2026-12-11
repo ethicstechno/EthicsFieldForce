@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -53,6 +53,7 @@ namespace FieldForceWeb.Model.Users
         public string ReportingToName { get; set; }
         public Int16 WebAppUIType { get; set; }
         public bool EnableWebLogin { get; set; }
+        public long SourceFormId { get; set; } = 11;
     }
 
    

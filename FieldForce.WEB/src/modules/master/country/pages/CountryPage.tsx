@@ -5,6 +5,7 @@ import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
 import AddCountry from "../components/AddCountry";
 import { countryDelete, countryList } from "../services/CountryService";
@@ -16,12 +17,16 @@ const DEFAULT_COLUMNS: ColumnDef<CountryItem>[] = [
 ];
 
 export default function CountryPage() {
-  const listService = useCallback(() => countryList(), []);
+  const { SourceFormId, searchParams } = usePageParams();
+  const effectiveFormId =
+    searchParams.get("f") || searchParams.get("formId") ? SourceFormId : 13;
+
+  const listService = useCallback(() => countryList(effectiveFormId), [effectiveFormId]);
 
   const master = useMasterPage<CountryItem>({
     defaultTitle: "Country",
     defaultSubtitle: "Manage countries used across territories and addresses.",
-    formId: 13,
+    formId: effectiveFormId,
     listService,
     deleteService: (row) => countryDelete(Number(row.countryID ?? row.countryId ?? 0)),
     idField: "countryID",
@@ -34,7 +39,7 @@ export default function CountryPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -70,7 +75,10 @@ export default function CountryPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

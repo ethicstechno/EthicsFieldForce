@@ -1,11 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
-import { useLocation } from "react-router-dom";
 import { controlSettingService } from "../services/ControlSettingService";
 import type { ControlSettingItem } from "../types/ControlSetting.types";
 
 const settingsCache = new Map<string, ControlSettingItem[]>();
 const inFlightRequests = new Map<string, Promise<ControlSettingItem[]>>();
-let lastTrackedNavKey = "";
 
 export const invalidateControlSettingsCache = (targetFormId?: number) => {
   if (!targetFormId) {
@@ -29,14 +27,6 @@ export function useControlSettings(
   pageName: "LIST" | "ADD" | "" = "",
   userRoleId = 0
 ) {
-  const location = useLocation();
-  const navKey = `${location.pathname.toLowerCase()}?${location.search}`;
-  if (navKey !== lastTrackedNavKey) {
-    lastTrackedNavKey = navKey;
-    settingsCache.clear();
-    inFlightRequests.clear();
-  }
-
   const cacheKey = `${formId}-${userId}-${pageName}-${userRoleId}`;
   const [settings, setSettings] = useState<ControlSettingItem[]>(
     () => settingsCache.get(cacheKey) ?? []

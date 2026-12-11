@@ -1,4 +1,5 @@
 import { useMemo, useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFilter, faArrowUpAZ, faArrowDownZA } from "@fortawesome/free-solid-svg-icons";
 
@@ -22,21 +23,41 @@ export default function ExcelFilterPopover({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<string[]>(selectedValues);
+  const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const ref = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) setDraft(selectedValues);
+    if (open) {
+      setDraft(selectedValues);
+      if (ref.current) {
+        const rect = ref.current.getBoundingClientRect();
+        const popoverWidth = 224;
+        const left = Math.min(rect.left, Math.max(8, window.innerWidth - popoverWidth - 12));
+        setPos({ top: rect.bottom + 4, left });
+      }
+    }
   }, [open, selectedValues]);
 
   useEffect(() => {
     if (!open) return;
     const handleClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        ref.current &&
+        !ref.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
+    const handleResize = () => setOpen(false);
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      window.removeEventListener("resize", handleResize);
+    };
   }, [open]);
 
   const distinctValues = useMemo(() => {
@@ -66,8 +87,14 @@ export default function ExcelFilterPopover({
         <FontAwesomeIcon icon={faFilter} className="text-[10px]" />
       </button>
 
-      {open && (
-        <div className="absolute left-0 top-full mt-1 w-56 rounded-xl bg-white dark:bg-slate-900 border border-line dark:border-slate-700 shadow-xl p-2.5 z-40 text-left font-normal">
+      {open &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{ top: pos.top, left: pos.left }}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed w-56 rounded-xl bg-white dark:bg-slate-900 border border-line dark:border-slate-700 shadow-xl p-2.5 z-[9990] text-left font-normal animate-scale-in"
+          >
           {onSort && (
             <div className="flex items-center gap-1 pb-2 mb-2 border-b border-line dark:border-slate-800">
               <button
@@ -147,8 +174,9 @@ export default function ExcelFilterPopover({
               Apply
             </button>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

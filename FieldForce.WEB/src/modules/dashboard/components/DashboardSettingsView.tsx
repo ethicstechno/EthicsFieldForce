@@ -11,6 +11,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import Modal from "../../../common/components/Modal";
 import DeleteModal from "../../../common/components/table/DeleteModal";
+import { useAlert } from "../../../common/components/AlertModal";
 import AddDashboardComponent from "../../master/dashboard/pages/AddDashboardComponent";
 import {
   dashboardComponentMasterList,
@@ -175,6 +176,7 @@ export default function DashboardSettingsView({
   dbComponents = {},
 }: DashboardSettingsViewProps) {
   const { user } = useAuth();
+  const { showAlert } = useAlert();
   const [searchTerm, setSearchTerm] = useState("");
 
   // Add Master Component Mapping State
@@ -321,11 +323,17 @@ export default function DashboardSettingsView({
         await fetchMasterComponents();
         onSave();
       } else {
-        alert(saveRes?.message || "Failed to map component to dashboard.");
+        showAlert(saveRes?.message || "Failed to map component to dashboard.", {
+          title: "Dashboard Settings",
+          variant: "danger",
+        });
       }
     } catch (err) {
       console.error("[DashboardSettingsView] Error mapping component:", err);
-      alert("An error occurred while mapping component to this dashboard.");
+      showAlert("An error occurred while mapping component to this dashboard.", {
+        title: "Dashboard Settings",
+        variant: "danger",
+      });
     } finally {
       setMappingSavingId(null);
     }
@@ -429,11 +437,17 @@ export default function DashboardSettingsView({
         await fetchMasterComponents();
         onSave();
       } else {
-        alert(res?.message || "Failed to unmap component from dashboard.");
+        showAlert(res?.message || "Failed to unmap component from dashboard.", {
+          title: "Dashboard Settings",
+          variant: "danger",
+        });
       }
     } catch (err) {
       console.error("[DashboardSettingsView] Error unmapping component:", err);
-      alert("An error occurred while unmapping component from this dashboard.");
+      showAlert("An error occurred while unmapping component from this dashboard.", {
+        title: "Dashboard Settings",
+        variant: "danger",
+      });
     } finally {
       setMappingSavingId(null);
     }
@@ -627,11 +641,17 @@ export default function DashboardSettingsView({
         onSave();
         setDeleteModalState({ isOpen: false, config: null, title: "", loading: false });
       } else {
-        alert(res?.message || "Failed to unmap component from database.");
+        showAlert(res?.message || "Failed to unmap component from database.", {
+          title: "Dashboard Settings",
+          variant: "danger",
+        });
       }
     } catch (err) {
       console.error(err);
-      alert("An error occurred while trying to unmap the component.");
+      showAlert("An error occurred while trying to unmap the component.", {
+        title: "Dashboard Settings",
+        variant: "danger",
+      });
     } finally {
       setDeleteModalState((prev) => ({ ...prev, loading: false }));
     }
@@ -663,7 +683,7 @@ export default function DashboardSettingsView({
 
   return (
     <div className="bg-white dark:bg-[#0f172a] rounded-[24px] border border-gray-100 dark:border-slate-800 p-2 shadow-sm space-y-6 animate-fade-in w-full">
-      <div className="space-y-4">
+      <div className="space-y-2">
         <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
           <p className="text-xs text-gray-400 dark:text-slate-400">
             Manage database settings, Stored Procedure queries, chart types, and display ordering.
@@ -871,7 +891,7 @@ export default function DashboardSettingsView({
             </div>
           }
         >
-          <div className="space-y-4">
+          <div className="space-y-2">
             <p className="text-xs text-gray-500 dark:text-slate-400">
               Select any component from the master list to map it directly to Form {formId}.
             </p>
