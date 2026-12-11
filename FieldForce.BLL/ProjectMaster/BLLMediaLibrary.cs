@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Repository;
 using System.Net;
 using FieldForceWeb.Model.Common;
@@ -30,12 +30,12 @@ namespace FieldForceWeb.BLL.ProjectMaster
 		#endregion
 
 		#region Public Methods
-		public StatusCode Search(string parameterString, string connectionString)
+		public StatusCode Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             StatusCode statusCode = new StatusCode();
             try
             {
-                var dtDepartment = oRP_MediaLibrary.Search(parameterString, connectionString);
+                var dtDepartment = oRP_MediaLibrary.Search(parameterString, connectionString, sourceFormId);
                 if (dtDepartment != null)
                 {
                     statusCode.Code = (int)HttpStatusCode.OK;
@@ -240,10 +240,16 @@ namespace FieldForceWeb.BLL.ProjectMaster
                 }
 
                 string extension = ".dat";
-                if (base64DataUrlOrFilePath.Contains("image/jpeg")) extension = ".jpeg";
+                if (base64DataUrlOrFilePath.Contains("image/jpeg") || base64DataUrlOrFilePath.Contains("image/jpg")) extension = ".jpeg";
                 else if (base64DataUrlOrFilePath.Contains("image/png")) extension = ".png";
+                else if (base64DataUrlOrFilePath.Contains("image/webp")) extension = ".webp";
                 else if (base64DataUrlOrFilePath.Contains("image/gif")) extension = ".gif";
                 else if (base64DataUrlOrFilePath.Contains("application/pdf")) extension = ".pdf";
+
+                if (!Directory.Exists(Helpers.MediaLibraryFilePath))
+                {
+                    Directory.CreateDirectory(Helpers.MediaLibraryFilePath);
+                }
 
                 string myfilename = $"{Guid.NewGuid()}{extension}";
                 string filePath = Path.Combine(Helpers.MediaLibraryFilePath, myfilename);

@@ -1,5 +1,7 @@
 import type { WebMenuItem } from "../../api/services/menuService";
+import { encrypt } from "./crypto";
 
+import { API_ENDPOINTS } from "../config/api.config";
 export interface ModuleConfig {
   formId?: number;
   path: string;
@@ -67,7 +69,7 @@ export const MODULE_REGISTRY: ModuleConfig[] = [
     title: "Department Master",
     category: "Masters",
     description: "Manage organization departments.",
-    apiEndpoint: "/api/v1/Department/get",
+    apiEndpoint: `${API_ENDPOINTS.MASTER_DEPARTMENT}/get`,
     controllers: ["Department", "DepartmentMaster"],
   },
   {
@@ -76,7 +78,7 @@ export const MODULE_REGISTRY: ModuleConfig[] = [
     title: "Designation Master",
     category: "Masters",
     description: "Manage employee designations and hierarchy levels.",
-    apiEndpoint: "/api/v1/Designation/get",
+    apiEndpoint: `${API_ENDPOINTS.MASTER_DESIGNATION}/get`,
     controllers: ["Designation", "DesignationMaster"],
   },
   {
@@ -85,7 +87,7 @@ export const MODULE_REGISTRY: ModuleConfig[] = [
     title: "Vehicle Type Master",
     category: "Masters",
     description: "Manage vehicle types and per-km allowance rates.",
-    apiEndpoint: "/api/v1/VehicleType/get",
+    apiEndpoint: `${API_ENDPOINTS.MASTER_VEHICLE_TYPE}/get`,
     controllers: ["VehicleType", "VehicleTypeMaster"],
   },
   {
@@ -168,7 +170,7 @@ export const MODULE_REGISTRY: ModuleConfig[] = [
     title: "Expense Approve/Reject",
     category: "Expenses",
     description: "Review, approve, and reject field force expense claims.",
-    controllers: ["Expenses"],
+    controllers: ["Expenses", "ExpenseApproval"],
   },
   {
     formId: 207,
@@ -201,6 +203,14 @@ export const MODULE_REGISTRY: ModuleConfig[] = [
     category: "Field Operations",
     description: "Manage employee leave requests and approvals.",
     controllers: ["LeaveApplication"],
+  },
+  {
+    formId: 211,
+    path: "/leave-approval",
+    title: "Leave Approval",
+    category: "Field Operations",
+    description: "Review, approve, and reject employee leave requests.",
+    controllers: ["Approval", "LeaveApproval"],
   },
   {
     formId: 212,
@@ -335,13 +345,36 @@ export const MODULE_REGISTRY: ModuleConfig[] = [
     description: "Broadcast and view push/in-app notifications.",
     controllers: ["Notification"],
   },
+  {
+    path: "/day-log",
+    title: "Day Log",
+    category: "More Option",
+    description: "Daily attendance punch in, punch out, selfie & odometer log.",
+    controllers: ["DayLog"],
+  },
 ];
+
+function withEncryptedParams(basePath: string, item: WebMenuItem): string {
+  const f = encrypt(item.formId || 0);
+  const pn = encrypt(item.menuText || "");
+  const pd = encrypt(item.menuDescription || "");
+  const sep = basePath.includes("?") ? "&" : "?";
+  return `${basePath}${sep}f=${encodeURIComponent(f)}&pn=${encodeURIComponent(pn)}&pd=${encodeURIComponent(pd)}`;
+}
 
 export function resolveMenuPath(item: WebMenuItem): string {
   const controller = (item.controller || "").trim().toLowerCase();
   const action = (item.action || "").trim().toLowerCase();
   const navUrl = (item.navigationUrl || "").trim().toLowerCase();
   const menuText = (item.menuText || "").trim().toLowerCase();
+
+  if (
+    controller === "menulayout" ||
+    navUrl.includes("menu-layout") ||
+    menuText === "menu layout"
+  ) {
+    return withEncryptedParams("/setting/menu-layout", item);
+  }
 
   if (
     controller === "dashboardsetting" ||
@@ -351,22 +384,48 @@ export function resolveMenuPath(item: WebMenuItem): string {
     menuText === "dashboard setting" ||
     menuText === "dashboard settings"
   ) {
-    return "/setting/dashboard-setting";
+    return withEncryptedParams("/setting/dashboard-setting", item);
   }
 
   if (controller === "dealerorder" && (action === "dealerorderlist" || navUrl.includes("dealerorderlist"))) {
-    return "/dealer-order/list";
+    return withEncryptedParams("/dealer-order/list", item);
   }
   if (controller === "dealerorder" && (action === "dealerordercart" || navUrl.includes("dealerordercart"))) {
-    return "/dealer-order/cart";
+    return withEncryptedParams("/dealer-order/cart", item);
   }
+  if (
+    controller === "reporttemplate" ||
+    navUrl.includes("/report/report-template") ||
+    navUrl.includes("reporttemplate")
+  ) {
+    return withEncryptedParams("/report/report-template", item);
+  }
+
   if (controller === "report" || controller === "expensereport") {
     const params = new URLSearchParams();
     if (item.menuText) params.set("name", item.menuText);
     if (item.action) params.set("action", item.action);
     if (item.formId) params.set("formId", String(item.formId));
     const qs = params.toString();
-    return qs ? `/reports?${qs}` : "/reports";
+    return withEncryptedParams(qs ? `/reports?${qs}` : "/reports", item);
+  }
+
+  if (controller === "dashboard" || controller === "admindashboard" || controller === "webdashboard") {
+    if (menuText && menuText !== "dashboard") {
+      const slug = menuText
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      if (slug) return withEncryptedParams(`/dashboard/${slug}`, item);
+    }
+    return withEncryptedParams("/dashboard", item);
+  }
+
+  if (
+    Number(item.formId) === 209 ||
+    controller === "expenseapproval" ||
+    menuText === "expense approval"
+  ) {
+    return withEncryptedParams("/expenses", item);
   }
 
   const match = MODULE_REGISTRY.find(
@@ -375,9 +434,9 @@ export function resolveMenuPath(item: WebMenuItem): string {
       (navUrl && navUrl.includes(m.path.toLowerCase()))
   );
 
-  if (match) return match.path;
-  if (controller) return `/module/${controller}`;
-  return "/dashboard";
+  if (match) return withEncryptedParams(match.path, item);
+  if (controller) return withEncryptedParams(`/module/${controller}`, item);
+  return withEncryptedParams(`/module/${item.formId || "page"}`, item);
 }
 
 export function buildFallbackMenus(): WebMenuItem[] {
@@ -404,5 +463,63 @@ export function buildFallbackMenus(): WebMenuItem[] {
         children: [],
       })),
     };
+  });
+}
+
+function flattenPermittedLeafMenus(items: WebMenuItem[]): WebMenuItem[] {
+  const result: WebMenuItem[] = [];
+  for (const item of items || []) {
+    if (item.children && item.children.length > 0) {
+      result.push(...flattenPermittedLeafMenus(item.children));
+    } else if (item.allowView !== false) {
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+export function findFirstPermittedRoute(menuItems: WebMenuItem[]): string {
+  const leaves = flattenPermittedLeafMenus(menuItems);
+  if (leaves.length === 0) return "/notifications";
+
+  const dashboardItem = leaves.find((item) => {
+    const p = resolveMenuPath(item).split("?")[0].toLowerCase();
+    return p === "/dashboard" || p.startsWith("/dashboard/");
+  });
+  if (dashboardItem) return resolveMenuPath(dashboardItem);
+
+  return resolveMenuPath(leaves[0]);
+}
+
+const ALWAYS_ALLOWED_PATHS = new Set(["/notifications", "/profile", "/control-setting"]);
+
+export function isRoutePermitted(
+  menuItems: WebMenuItem[],
+  pathname: string,
+  search = ""
+): boolean {
+  const cleanPath = (pathname || "/").toLowerCase().replace(/\/+$/, "") || "/";
+  if (cleanPath === "/" || ALWAYS_ALLOWED_PATHS.has(cleanPath)) return true;
+
+  const leaves = flattenPermittedLeafMenus(menuItems);
+  if (leaves.length === 0) return false;
+
+  const params = new URLSearchParams(search);
+  const rawFormId = params.get("formId") || "";
+  if (rawFormId && /^\d+$/.test(rawFormId)) {
+    const targetId = Number(rawFormId);
+    if (leaves.some((item) => Number(item.formId) === targetId)) return true;
+  }
+
+  if (cleanPath === "/dashboard" || cleanPath.startsWith("/dashboard/")) {
+    return leaves.some((item) => {
+      const p = resolveMenuPath(item).split("?")[0].toLowerCase();
+      return p === "/dashboard" || p.startsWith("/dashboard/");
+    });
+  }
+
+  return leaves.some((item) => {
+    const resolved = resolveMenuPath(item).split("?")[0].toLowerCase().replace(/\/+$/, "");
+    return resolved === cleanPath || cleanPath.startsWith(`${resolved}/`);
   });
 }

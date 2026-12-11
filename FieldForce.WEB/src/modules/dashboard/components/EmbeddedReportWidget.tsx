@@ -94,7 +94,7 @@ export default function EmbeddedReportWidget({
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             placeholder="Search report..."
-                            className="px-2 py-0.5 pl-6 text-[11px] rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none focus:bg-white w-28 md:w-36 transition-all"
+                            className="px-2 py-0.5 pl-6 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:bg-white dark:focus:bg-slate-900 w-28 md:w-36 transition-all"
                         />
                         <FontAwesomeIcon icon={faSearch} className="w-2.5 h-2.5 text-slate-400 absolute left-2 top-2" />
                     </div>
@@ -116,20 +116,20 @@ export default function EmbeddedReportWidget({
                     Loading report data...
                 </div>
             ) : (
-                <div className="w-full bg-white select-none p-1">
-                    <div className="border border-slate-200/90 rounded-xl overflow-hidden shadow-xs">
+                <div className="w-full bg-white dark:bg-slate-900 select-none p-1">
+                    <div className="border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
                         <div className="overflow-x-auto max-h-[300px]">
                             <table className="w-full text-[11px] text-left border-collapse">
-                                <thead className="bg-slate-50/90 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10 backdrop-blur-xs">
+                                <thead className="bg-slate-50/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700 sticky top-0 z-10 backdrop-blur-xs">
                                     <tr>
                                         {dynamicCols.map((col) => (
-                                            <th key={col} className="py-2 px-3 font-semibold text-slate-700 whitespace-nowrap">
+                                            <th key={col} className="py-2 px-3 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                                                 {col.replace(/([A-Z])/g, " $1").trim()}
                                             </th>
                                         ))}
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100 bg-white">
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                                     {filteredRows.length === 0 ? (
                                         <tr>
                                             <td colSpan={Math.max(dynamicCols.length, 1)} className="py-8 text-center text-slate-400">
@@ -138,7 +138,7 @@ export default function EmbeddedReportWidget({
                                         </tr>
                                     ) : (
                                         filteredRows.map((row, idx) => (
-                                            <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
+                                            <tr key={idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/60 transition-colors">
                                                 {dynamicCols.map((col) => {
                                                     const val = row[col];
                                                     const strVal = String(val ?? "");
@@ -149,10 +149,10 @@ export default function EmbeddedReportWidget({
                                                         const isClosed = lowerVal.includes("close") || lowerVal.includes("done") || lowerVal.includes("resolved");
                                                         const isPending = lowerVal.includes("pend") || lowerVal.includes("wait");
                                                         const badgeStyle = isClosed
-                                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                            ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
                                                             : isPending
-                                                                ? "bg-amber-50 text-amber-700 border-amber-200"
-                                                                : "bg-blue-50 text-blue-700 border-blue-200";
+                                                                ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                                                                : "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800";
 
                                                         return (
                                                             <td key={col} className="py-2 px-3 whitespace-nowrap">
@@ -164,7 +164,7 @@ export default function EmbeddedReportWidget({
                                                     }
 
                                                     return (
-                                                        <td key={col} className="py-2 px-3 text-slate-700 whitespace-nowrap">
+                                                        <td key={col} className="py-2 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
                                                             {strVal}
                                                         </td>
                                                     );
@@ -175,7 +175,7 @@ export default function EmbeddedReportWidget({
                                 </tbody>
                             </table>
                         </div>
-                        <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50/80 border-t border-slate-200/80 text-[10px] text-slate-500 font-medium">
+                        <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50/80 dark:bg-slate-800/70 border-t border-slate-200/80 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                             <span>Showing {filteredRows.length} report {filteredRows.length === 1 ? "entry" : "entries"}</span>
                             <span className="font-mono text-slate-400">Analytics Tabular Format</span>
                         </div>

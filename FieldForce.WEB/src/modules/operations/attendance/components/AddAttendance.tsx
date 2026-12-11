@@ -17,24 +17,28 @@ interface AddAttendanceProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
 }
 
-const DEFAULT_FORM: Record<string, unknown> = {"attendanceId":0,"userName":"","punchInDate":"","attendanceStatus":""};
+const DEFAULT_FORM: Record<string, unknown> = { "attendanceId": 0, "userName": "", "punchInDate": "", "attendanceStatus": "" };
 
-const FALLBACK_FIELDS: FieldDefinition[] = [{"name":"userName","label":"Employee","type":"text"},{"name":"punchInDate","label":"Date","type":"text"},{"name":"attendanceStatus","label":"Status","type":"text"}];
+const FALLBACK_FIELDS: FieldDefinition[] = [{ "name": "userName", "label": "Employee", "type": "text" }, { "name": "punchInDate", "label": "Date", "type": "text" }, { "name": "attendanceStatus", "label": "Status", "type": "text" }];
 
 export default function AddAttendance({
   isOpen,
   onClose,
   recordIdToEdit,
   selectedRow = null,
-  
+
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
 }: AddAttendanceProps) {
-    const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
+  const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const loading = false;
   const saving = false;
 
@@ -73,6 +77,9 @@ export default function AddAttendance({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -105,7 +112,7 @@ export default function AddAttendance({
           Loading...
         </div>
       ) : (
-        <form id="add-attendance-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-attendance-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout
               settings={addSettings}

@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.ProjectMaster;
 using FieldForceWeb.Repository.Services.ProjectMaster;
@@ -54,12 +54,12 @@ namespace FieldForceWeb.BLL.ProjectMaster
             }
             return statusCode;
         }
-        public StatusCode Search(string connectionString)
+        public StatusCode Search(string connectionString, long sourceFormId = 0)
         {
             StatusCode statusCode = new StatusCode();
             try
             {
-                var dtProductGroupMaster = oRP_ProductGroupMaster.Search(connectionString);
+                var dtProductGroupMaster = oRP_ProductGroupMaster.Search(connectionString, sourceFormId);
                 if (dtProductGroupMaster != null)
                 {
                     statusCode.Code = (int)HttpStatusCode.OK;
@@ -92,7 +92,8 @@ namespace FieldForceWeb.BLL.ProjectMaster
             try
             {
                 oRP_ProductGroupMaster = new RP_ProductGroupMaster(context);
-                var dtProductGroupMaster = oRP_ProductGroupMaster.Search(connectionString);
+                long effectiveSourceFormId = ProductGroupMaster.SourceFormId > 0 ? ProductGroupMaster.SourceFormId : 234;
+                var dtProductGroupMaster = oRP_ProductGroupMaster.Search(connectionString, effectiveSourceFormId);
                 int count = 0;
                 if (dtProductGroupMaster != null)
                 {

@@ -1,4 +1,4 @@
-﻿
+
 CREATE TABLE [dbo].[tblOrder](
 	[OrderId] [numeric](18, 0) IDENTITY(1,1) NOT NULL,
 	[OrderDate] [date] NULL,

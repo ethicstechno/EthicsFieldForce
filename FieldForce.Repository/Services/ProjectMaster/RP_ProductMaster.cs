@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.ProjectMaster;
+using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.ProjectMaster;
 using System;
 using System.Collections;
@@ -28,7 +28,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
         #endregion
 
         #region Public Method
-        public List<ProductMaster> Search(string parameterString, string connectionString)
+        public List<ProductMaster> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -38,6 +38,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 parameter.CommandType = CommandType.StoredProcedure;
                 parameter.AddParam("@pProductId", 0);
                 parameter.AddParam("@pIsActive", -1);
+                parameter.AddParam("@pSourceFormId", sourceFormId);
                 context.FillDataTable(connectionString, dtProductMasterSearch, parameter);
                 return dtProductMasterSearch.ConvertToList<ProductMaster>();
             }
@@ -84,6 +85,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 parameter.AddParam("@pIsActive", productMaster.IsActive);
                 parameter.AddParam("@pCreateBy", entryUserMasterId, DbType.Decimal);
 				parameter.AddParam("@pCatalogueFilePath", productMaster.CatalogueFilePath);
+				parameter.AddParam("@pSourceFormId", productMaster.SourceFormId > 0 ? productMaster.SourceFormId : 233, DbType.Int64);
 				parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);
 
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);

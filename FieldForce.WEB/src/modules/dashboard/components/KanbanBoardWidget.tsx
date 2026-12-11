@@ -137,11 +137,11 @@ export default function KanbanBoardWidget({
             } else if (lower.includes("beyond") || lower.includes("> 5") || lower.includes("critical")) {
                 stage = "Backlog";
                 priority = "Urgent";
-                priorityColor = "bg-rose-50 text-rose-600 border-rose-200";
+                priorityColor = "bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-800";
             } else if (lower.includes("pending") || lower.includes("24 - 48")) {
                 stage = "In Review";
                 priority = "High";
-                priorityColor = "bg-red-50 text-red-600 border-red-200";
+                priorityColor = "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 border-red-200 dark:border-red-800";
             }
 
             aggregatedCards.push({
@@ -166,10 +166,10 @@ export default function KanbanBoardWidget({
 
     const columns = useMemo(() => {
         const cols = [
-            { name: "Backlog", badge: "bg-slate-100 text-slate-700 border-slate-200", dot: "bg-slate-400" },
-            { name: "In Progress", badge: "bg-blue-100 text-blue-700 border-blue-200", dot: "bg-blue-500" },
-            { name: "In Review", badge: "bg-amber-100 text-amber-700 border-amber-200", dot: "bg-amber-500" },
-            { name: "Done", badge: "bg-emerald-100 text-emerald-700 border-emerald-200", dot: "bg-emerald-500" },
+            { name: "Backlog", badge: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700", dot: "bg-slate-400" },
+            { name: "In Progress", badge: "bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800", dot: "bg-blue-500" },
+            { name: "In Review", badge: "bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800", dot: "bg-amber-500" },
+            { name: "Done", badge: "bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800", dot: "bg-emerald-500" },
         ];
 
         return cols.map((col) => {
@@ -212,7 +212,7 @@ export default function KanbanBoardWidget({
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             placeholder="Search board..."
-                            className="px-2 py-0.5 pl-6 text-[11px] rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none focus:bg-white w-28 md:w-36 transition-all"
+                            className="px-2 py-0.5 pl-6 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:bg-white dark:focus:bg-slate-900 w-28 md:w-36 transition-all"
                         />
                         <FontAwesomeIcon icon={faSearch} className="w-2.5 h-2.5 text-slate-400 absolute left-2 top-2" />
                     </div>
@@ -235,13 +235,13 @@ export default function KanbanBoardWidget({
                     {columns.map((col) => (
                         <div
                             key={col.name}
-                            className="bg-slate-50/70 rounded-xl p-2.5 border border-slate-200/70 flex flex-col min-h-[220px]"
+                            className="bg-slate-50/70 dark:bg-slate-800/50 rounded-xl p-2.5 border border-slate-200/70 dark:border-slate-700/70 flex flex-col min-h-[220px]"
                         >
                             {/* Column Header */}
-                            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200/60">
+                            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200/60 dark:border-slate-700/60">
                                 <div className="flex items-center gap-1.5 min-w-0">
                                     <span className={`w-2 h-2 rounded-full ${col.dot}`} />
-                                    <span className="text-[11px] font-bold text-slate-700 truncate">{col.name}</span>
+                                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">{col.name}</span>
                                 </div>
                                 <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full border ${col.badge}`}>
                                     {col.count}
@@ -258,7 +258,7 @@ export default function KanbanBoardWidget({
                                     col.cards.map((card) => (
                                         <div
                                             key={card.id}
-                                            className="bg-white rounded-lg p-2.5 border border-slate-200/80 shadow-xs hover:shadow-sm hover:border-primary/40 transition-all cursor-pointer"
+                                            className="bg-white dark:bg-slate-900 rounded-lg p-2.5 border border-slate-200/80 dark:border-slate-700 shadow-xs hover:shadow-sm hover:border-primary/40 transition-all cursor-pointer"
                                         >
                                             <div className="flex items-center justify-between mb-1.5">
                                                 <span className="text-[10px] font-mono font-bold text-slate-400">{card.id}</span>
@@ -266,12 +266,12 @@ export default function KanbanBoardWidget({
                                                     {card.priority}
                                                 </span>
                                             </div>
-                                            <p className="text-[11px] font-medium text-slate-800 leading-snug line-clamp-2">
+                                            <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 leading-snug line-clamp-2">
                                                 {card.title}
                                             </p>
-                                            <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100">
+                                            <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
                                                 <span className="text-[9px] text-slate-400 font-medium">{card.due}</span>
-                                                <span className="w-4 h-4 rounded-full bg-primary/10 text-primary text-[9px] font-bold flex items-center justify-center">
+                                                <span className="w-4 h-4 rounded-full bg-primary/10 dark:bg-blue-500/20 text-primary dark:text-blue-300 text-[9px] font-bold flex items-center justify-center">
                                                     {card.owner}
                                                 </span>
                                             </div>

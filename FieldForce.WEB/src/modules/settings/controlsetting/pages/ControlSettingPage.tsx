@@ -14,7 +14,7 @@ import {
 import { ToastContainer, type ToastMessage } from "../../../../common/components/Toast";
 import { useAuth } from "../../../../common/hooks/useAuth";
 import { useMenu } from "../../../../menucontext";
-import { MODULE_REGISTRY } from "../../../../common/utils/menuRouteMap";
+import { MODULE_REGISTRY, resolveMenuPath } from "../../../../common/utils/menuRouteMap";
 import { controlSettingService } from "../../usecontrolsettings/services/ControlSettingService";
 import { invalidateControlSettingsCache } from "../../usecontrolsettings/hooks/useControlSettings";
 import type {
@@ -33,8 +33,8 @@ export default function ControlSettingPage() {
 
   const userId = Number(
     (user as Record<string, unknown> | null)?.userID ??
-      (user as Record<string, unknown> | null)?.userId ??
-      1
+    (user as Record<string, unknown> | null)?.userId ??
+    1
   );
   const userRoleId = Number((user as Record<string, unknown> | null)?.roleId ?? 0);
 
@@ -191,8 +191,8 @@ export default function ControlSettingPage() {
     setRows((prev) =>
       prev.map((r) =>
         r.fieldName === target.fieldName &&
-        r.controlSettingMasterId === target.controlSettingMasterId &&
-        r.controlSettingClientId === target.controlSettingClientId
+          r.controlSettingMasterId === target.controlSettingMasterId &&
+          r.controlSettingClientId === target.controlSettingClientId
           ? { ...r, ...patch }
           : r
       )
@@ -264,6 +264,7 @@ export default function ControlSettingPage() {
 
   const handleOpenAddModal = () => {
     setAddForm({
+      editingClientId: null,
       fieldType: "Field",
       tabName: existingTabs[0] || "",
       sectionName: existingSections[0] || "General",
@@ -286,6 +287,31 @@ export default function ControlSettingPage() {
     setIsAddModalOpen(true);
   };
 
+  const handleOpenEditUdfModal = (row: ControlSettingItem) => {
+    setAddForm({
+      editingClientId: row.controlSettingClientId ?? 0,
+      fieldType: "Field",
+      tabName: row.tabName || "",
+      sectionName: row.sectionName || existingSections[0] || "General",
+      tableName: row.tableName ? `${row.tableName.replace(/UDF$/i, "")}UDF` : defaultBaseTable ? `${defaultBaseTable}UDF` : "",
+      fieldName: row.fieldName || "",
+      caption: row.fieldCaption || row.fieldName || "",
+      controlType: row.controlType || "TextBox",
+      dataType: row.dataType || "nvarchar",
+      maxLength: row.maxLength && Number(row.maxLength) > 0 ? String(row.maxLength) : "100",
+      displayOrder: Number(row.displayOrder || 1),
+      columnWidth: Number(row.columnWidth || 6),
+      lookupOptions: row.lookupOptions || "",
+      lookupSource: row.lookupSource || "",
+      isVisible: Boolean(row.isVisible),
+      isEditable: Boolean(row.isEditable),
+      isMandatory: Boolean(row.isMandatory),
+      isFrozen: false,
+      isInList: activeTab === "LIST",
+    });
+    setIsAddModalOpen(true);
+  };
+
   const handleCreateAddModal = async (e: FormEvent) => {
     e.preventDefault();
     setCreatingField(true);
@@ -294,9 +320,10 @@ export default function ControlSettingPage() {
       const pageTarget = activeTab === "LIST" ? "LIST" : "ADD";
       const isTab = addForm.fieldType === "Tab";
       const isSection = addForm.fieldType === "Section";
+      const isEdit = Boolean(addForm.editingClientId && addForm.editingClientId > 0);
 
       const payload = {
-        controlSettingClientId: 0,
+        controlSettingClientId: addForm.editingClientId ?? 0,
         controlSettingMasterId: null,
         formId: selectedFormId,
         pageName: pageTarget,
@@ -308,6 +335,7 @@ export default function ControlSettingPage() {
           addForm.caption || (isTab ? addForm.tabName : isSection ? addForm.sectionName : addForm.fieldName),
         dataType: addForm.dataType,
         tableName: baseTable,
+        maxLength: addForm.maxLength && Number(addForm.maxLength) > 0 ? Number(addForm.maxLength) : null,
         lookupOptions: addForm.lookupOptions,
         lookupSource: addForm.lookupSource,
         displayOrder: Number(addForm.displayOrder || rows.length + 1),
@@ -321,11 +349,14 @@ export default function ControlSettingPage() {
 
       const res = await controlSettingService.saveClientOrUdf(payload);
       if (res.code === 200) {
-        if (addForm.fieldType === "Field" && addForm.isInList && pageTarget === "ADD") {
+        if (!isEdit && addForm.fieldType === "Field" && addForm.isInList && pageTarget === "ADD") {
           await controlSettingService.saveClientOrUdf({ ...payload, pageName: "LIST" });
         }
         invalidateControlSettingsCache(selectedFormId);
-        showToast(`${addForm.fieldType} added successfully.`, "success");
+        showToast(
+          isEdit ? `${addForm.fieldType} updated successfully.` : `${addForm.fieldType} added successfully.`,
+          "success"
+        );
         setIsAddModalOpen(false);
         void loadSettings();
       } else {
@@ -385,7 +416,7 @@ export default function ControlSettingPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <div className="flex items-center gap-2 text-xs text-secondary-sub dark:text-slate-400">
         <FontAwesomeIcon icon={faHome} className="text-[11px]" />
         <span>&rsaquo;</span>
@@ -448,7 +479,30 @@ export default function ControlSettingPage() {
 
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={() => {
+              const findMenuPath = (nodes: typeof menuItems): string | null => {
+                for (const n of nodes) {
+                  if (!n.children?.length && n.formId === selectedFormId) {
+                    return resolveMenuPath(n);
+                  }
+                  if (n.children?.length) {
+                    const found = findMenuPath(n.children);
+                    if (found) return found;
+                  }
+                }
+                return null;
+              };
+              const targetPath =
+                findMenuPath(menuItems) ??
+                MODULE_REGISTRY.find((m) => m.formId === selectedFormId)?.path;
+              if (targetPath && targetPath !== "/control-setting") {
+                navigate(targetPath);
+              } else if (window.history.length > 1) {
+                navigate(-1);
+              } else {
+                navigate("/dashboard");
+              }
+            }}
             className="px-3.5 py-1.5 rounded-lg border border-line dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             Close
@@ -464,13 +518,15 @@ export default function ControlSettingPage() {
               type="button"
               onClick={() => {
                 setActiveTab(tab);
-                setSearchParams({ formId: String(selectedFormId), pageName: tab, title: activeTitle });
+                setSearchParams(
+                  { formId: String(selectedFormId), pageName: tab, title: activeTitle },
+                  { replace: true }
+                );
               }}
-              className={`px-3.5 py-1.5 text-xs font-bold tracking-wide border-b-2 transition ${
-                activeTab === tab
-                  ? "border-[#004c9e] text-[#004c9e] dark:text-sky-400 dark:border-sky-400"
-                  : "border-transparent text-secondary-sub hover:text-secondary dark:hover:text-white"
-              }`}
+              className={`px-3.5 py-1.5 text-xs font-bold tracking-wide border-b-2 transition ${activeTab === tab
+                ? "border-[#004c9e] text-[#004c9e] dark:text-sky-400 dark:border-sky-400"
+                : "border-transparent text-secondary-sub hover:text-secondary dark:hover:text-white"
+                }`}
             >
               {tab}
             </button>
@@ -513,7 +569,7 @@ export default function ControlSettingPage() {
           No fields found for FormId #{selectedFormId} ({activeTab}). Click <span className="font-semibold text-primary">+ Add Field</span> to create custom fields.
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-2">
           {groupedSections.map(([sectionName, sectionRows]) => (
             <ControlSettingSectionCard
               key={sectionName}
@@ -526,6 +582,7 @@ export default function ControlSettingPage() {
               }
               onMoveRow={moveRow}
               onUpdateRow={updateRowField}
+              onEditUdf={handleOpenEditUdfModal}
               onDeleteUdf={(r) => void handleDeleteUdf(r)}
             />
           ))}
@@ -545,12 +602,12 @@ export default function ControlSettingPage() {
       />
 
       {isRestoreConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2">
           <div
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]"
             onClick={() => !restoring && setIsRestoreConfirmOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-2xl p-6 space-y-4">
+          <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-2xl p-6 space-y-2">
             <h3 className="text-base font-bold text-secondary dark:text-white">
               Restore Default Settings?
             </h3>

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheckCircle, faCircleExclamation, faXmark } from "@fortawesome/free-solid-svg-icons";
 
@@ -25,8 +26,8 @@ export function ToastContainer({ toasts = [], onDismiss, message, variant, onClo
 
   if (effectiveToasts.length === 0) return null;
 
-  return (
-    <div className="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm">
+  const content = (
+    <div className="fixed bottom-5 right-5 z-[10050] flex flex-col gap-2 max-w-sm pointer-events-auto">
       {effectiveToasts.map((t) => (
         <div
           key={t.id}
@@ -51,6 +52,12 @@ export function ToastContainer({ toasts = [], onDismiss, message, variant, onClo
       ))}
     </div>
   );
+
+  if (typeof document !== "undefined") {
+    return createPortal(content, document.body);
+  }
+
+  return content;
 }
 
 export default ToastContainer;

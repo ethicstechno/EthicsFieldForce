@@ -93,14 +93,15 @@ export default function DateRangePicker({
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill border text-xs font-medium transition ${
-          hasValue
+        title="Date Range"
+        aria-label="Date Range"
+        className={`inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-full border text-xs font-medium transition ${hasValue
             ? "border-primary bg-primary/10 text-primary"
             : "border-line dark:border-slate-700 bg-white dark:bg-slate-800 text-secondary-body dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
-        }`}
+          }`}
       >
-        <FontAwesomeIcon icon={faCalendarDays} className="text-[11px]" />
-        <span>
+        <FontAwesomeIcon icon={faCalendarDays} className="text-xs sm:text-[11px]" />
+        <span className="hidden sm:inline">
           {hasValue
             ? `${value?.startDate || "..."} - ${value?.endDate || "..."}`
             : "Date Range"}
@@ -118,7 +119,7 @@ export default function DateRangePicker({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1.5 w-72 rounded-xl bg-white dark:bg-slate-900 border border-line dark:border-slate-700 shadow-xl p-3 z-40 space-y-3">
+        <div className="absolute right-0 mt-1.5 w-72 rounded-xl bg-white dark:bg-slate-900 border border-line dark:border-slate-700 shadow-xl p-3 z-40 space-y-2">
           {dateFields.length > 1 && (
             <div>
               <label className="block text-[11px] font-semibold text-secondary-sub mb-1">

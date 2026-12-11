@@ -60,6 +60,7 @@ export interface DataTableProps<T> {
   onClone?: (row: T) => void;
   onPrint?: (row: T) => void;
   onApprove?: (row: T) => void;
+  extraRowActions?: (row: T) => ReactNode;
   onRowClick?: (row: T) => void;
   emptyMessage?: string;
   showToolbarActions?: boolean;
@@ -76,6 +77,9 @@ export interface DataTableProps<T> {
   renderMode?: RenderMode;
   onRenderModeChange?: (mode: RenderMode) => void;
   renderGridItem?: (row: T, index: number) => ReactNode;
+  infiniteScroll?: boolean;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
   controlSettings?: ControlSettingItem[];
   userId?: number;
   onControlSettingsSaved?: () => void;

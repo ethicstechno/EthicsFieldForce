@@ -695,11 +695,10 @@ export default function DashboardDrilldownPage() {
           const textValue = value !== null && value !== undefined ? String(value) : "—";
           return (
             <span
-              className={`inline-block max-w-[50ch] line-clamp-2 break-words ${
-                clickable
-                  ? "text-primary dark:text-blue-400 hover:underline font-semibold"
-                  : "text-gray-700 dark:text-slate-200"
-              }`}
+              className={`inline-block max-w-[50ch] line-clamp-2 break-words ${clickable
+                ? "text-primary dark:text-blue-400 hover:underline font-semibold"
+                : "text-gray-700 dark:text-slate-200"
+                }`}
               data-tooltip={textValue !== "—" ? textValue : undefined}
               title={textValue !== "—" ? textValue : undefined}
               style={{
@@ -950,7 +949,7 @@ export default function DashboardDrilldownPage() {
 
   return (
     <>
-      <div className="space-y-4 pb-8">
+      <div className="space-y-2 pb-8">
         {/* Page Header with Breadcrumbs inline */}
         <div className="flex items-center justify-between gap-3 pt-4 pb-0 px-2 sm:px-4">
           <div className="min-w-0 flex-1">
@@ -988,7 +987,7 @@ export default function DashboardDrilldownPage() {
 
         <div className="px-2 pb-3">
           {/* Main Content Card */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-sm overflow-hidden p-4 min-h-[400px]">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 shadow-sm overflow-hidden p-2 min-h-[400px]">
             <DataTable
               columns={dataTableColumns}
               data={drilldownRows}

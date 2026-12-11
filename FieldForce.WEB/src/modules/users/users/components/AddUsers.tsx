@@ -4,13 +4,14 @@ import { faSave, faSpinner } from "@fortawesome/free-solid-svg-icons";
 import OffCanvas from "../../../../common/components/OffCanvas";
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
-import { buildUdfSqlPayload } from "../../../../common/utils/udfValueConvert";
+import { buildUdfSqlPayload, loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import { useAuth } from "../../../../common/hooks/useAuth";
 import { apiRequest } from "../../../../api/httpClient";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { usersGetById, usersInsertUpdate } from "../services/UsersService";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 interface AddUsersProps {
   isOpen: boolean;
   onClose: () => void;
@@ -19,7 +20,10 @@ interface AddUsersProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 type OptionItem = { value: string | number; label: string };
@@ -74,7 +78,10 @@ export default function AddUsers({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 11,
 }: AddUsersProps) {
   const { user } = useAuth();
   const loggedUserId = Number((user as Record<string, unknown> | null)?.userID ?? (user as Record<string, unknown> | null)?.userId ?? 0);
@@ -97,7 +104,7 @@ export default function AddUsers({
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
-    void apiRequest<unknown>("/api/UserProfile/GetStateList", {
+    void apiRequest<unknown>(API_ENDPOINTS.LOOKUP_STATE_LIST, {
       method: "POST",
       body: { countryId: selectedCountryId },
     })
@@ -123,7 +130,7 @@ export default function AddUsers({
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
-    void apiRequest<unknown>("/api/UserProfile/GetCityList", {
+    void apiRequest<unknown>(API_ENDPOINTS.LOOKUP_CITY_LIST, {
       method: "POST",
       body: { stateId: selectedStateId },
     })
@@ -157,8 +164,16 @@ export default function AddUsers({
     }
     let cancelled = false;
     setLoading(true);
-    usersGetById(recordIdToEdit)
-      .then((res) => {
+    Promise.all([
+      usersGetById(recordIdToEdit),
+      loadHeaderUdfValues({
+        tableName: "UserMaster",
+        keyColumnName: "UserMasterId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (cancelled) return;
         let raw: Record<string, unknown> | null = null;
         if (Array.isArray(res) && res.length > 0 && typeof res[0] === "object" && res[0] !== null) {
@@ -181,6 +196,7 @@ export default function AddUsers({
           }
           setFormData({
             ...merged,
+            ...udfValues,
             userId: Number(merged.userId || recordIdToEdit),
             enableWebLogin: merged.enableWebLogin !== false && merged.enableWebLogin !== 0,
             isActive: merged.isActive !== false && merged.isActive !== 0,
@@ -196,7 +212,7 @@ export default function AddUsers({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, recordIdToEdit]);
+  }, [isOpen, recordIdToEdit, addSettings]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     if (name === "photo" && typeof value === "string" && value.startsWith("data:")) {
@@ -285,6 +301,7 @@ export default function AddUsers({
         webAppUIType: toNum(formData.webAppUIType || 1),
         enableWebLogin: Boolean(formData.enableWebLogin),
         isActive: Boolean(formData.isActive),
+        sourceFormId,
       };
       const submitBody = udfPayload.hasUdf ? { ...normalizedPayload, ...udfPayload } : normalizedPayload;
       const raw = await usersInsertUpdate(submitBody);
@@ -293,8 +310,28 @@ export default function AddUsers({
         message?: string;
         success?: boolean;
         returnMessage?: string;
+        data?: unknown;
       };
       if (res.code === 200 || res.success === true) {
+        const savedId = Number(
+          (res.data && typeof res.data === "object"
+            ? (res.data as Record<string, unknown>).userId ??
+            (res.data as Record<string, unknown>).userID
+            : res.data) ??
+          recordIdToEdit ??
+          formData.userId ??
+          0
+        );
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "UserMaster",
+            keyColumnName: "UserMasterId",
+            keyId: savedId,
+            settings: effectiveSettings,
+            formData,
+            userId: loggedUserId || 1,
+          });
+        }
         onSaveSuccess(res.message || res.returnMessage || "Users saved successfully");
       } else {
         onSaveError(res.message || res.returnMessage || "Failed to save Users");
@@ -314,6 +351,9 @@ export default function AddUsers({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -346,7 +386,7 @@ export default function AddUsers({
           Loading...
         </div>
       ) : (
-        <form id="add-users-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-users-form" onSubmit={handleSubmit} className="space-y-2">
           {effectiveSettings.length > 0 ? (
             <DynamicFormLayout
               settings={effectiveSettings}

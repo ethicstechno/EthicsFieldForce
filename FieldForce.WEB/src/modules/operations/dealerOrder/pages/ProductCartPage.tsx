@@ -44,8 +44,8 @@ export default function ProductCartPage() {
   const { user } = useAuth();
   const userId = Number(
     (user as Record<string, unknown> | null)?.userID ??
-      (user as Record<string, unknown> | null)?.userId ??
-      0
+    (user as Record<string, unknown> | null)?.userId ??
+    0
   );
 
   const [cart, setCart] = useState<DealerCartItem[]>(() => getDealerCart());
@@ -77,11 +77,11 @@ export default function ProductCartPage() {
               .then((addrs) => {
                 if (Array.isArray(addrs)) setShippingList(addrs);
               })
-              .catch(() => {});
+              .catch(() => { });
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const updateBoxQty = (idx: number, nextBox: number) => {
@@ -93,10 +93,10 @@ export default function ProductCartPage() {
         boxQty === 0 && target.pcsQty === 0
           ? prev.filter((_, i) => i !== idx)
           : prev.map((item, i) =>
-              i === idx
-                ? computeCartLine(item, boxQty, item.pcsQty, item.orderDetailsId ?? 0)
-                : item
-            );
+            i === idx
+              ? computeCartLine(item, boxQty, item.pcsQty, item.orderDetailsId ?? 0)
+              : item
+          );
       setDealerCart(next);
       return next;
     });
@@ -184,7 +184,7 @@ export default function ProductCartPage() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title="Product Cart List"
         subtitle="Review selected items, set dispatch date & shipping address, and place order."
@@ -289,7 +289,7 @@ export default function ProductCartPage() {
         </div>
 
         {/* Right: Summary Panel */}
-        <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-sm p-4 space-y-3 h-fit">
+        <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-sm p-2 space-y-2 h-fit">
           <h3 className="text-sm font-bold text-secondary dark:text-white border-b border-line dark:border-slate-800 pb-2">
             Summary
           </h3>

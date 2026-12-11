@@ -1,5 +1,5 @@
 import { apiRequest } from "../../../../api/httpClient";
-import { API_CONFIG } from "../../../../common/config/api.config";
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 import type { ApiStatusResponse } from "../../../../api/services/authService";
 import type {
   ControlSettingClientRequest,
@@ -10,7 +10,7 @@ import type {
   LookupSourceOption,
 } from "../types/ControlSetting.types";
 
-const BASE = `${API_CONFIG.apiPrefix}/ControlSettingMaster`;
+const BASE = API_ENDPOINTS.CONTROL_SETTING_MASTER_BASE;
 
 export const controlSettingService = {
   get: (formId: number, userId: number, pageName = "", userRoleId = 0) =>
@@ -45,10 +45,10 @@ export const controlSettingService = {
       body: { id, userId, formId, controlSettingMasterId },
     }),
 
-  deleteUserOverride: (id: number, userId: number) =>
+  deleteUserOverride: (id: number, userId: number, formId = 0) =>
     apiRequest<ApiStatusResponse>(`${BASE}/user-delete`, {
       method: "POST",
-      body: { id, userId },
+      body: { id, userId, formId },
     }),
 
   saveHeaderUdf: (payload: HeaderUdfSaveRequest) =>

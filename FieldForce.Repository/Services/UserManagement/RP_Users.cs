@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.ASPAPIController;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Model.UserManagement;
@@ -32,7 +32,7 @@ namespace FieldForceWeb.Repository.Services.UserManagement
         #endregion
 
         #region Public Method
-        public List<Users> Search(string parameterString, string connectionString)
+        public List<Users> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -42,6 +42,7 @@ namespace FieldForceWeb.Repository.Services.UserManagement
                 parameter.CommandType = CommandType.StoredProcedure;
                 parameter.AddParam("@pUserId", 0);
                 parameter.AddParam("@pIsActive", -1);
+                parameter.AddParam("@pSourceFormId", sourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtUsersSearch, parameter);
                 return dtUsersSearch.ConvertToList<Users>();
             }
@@ -127,6 +128,7 @@ namespace FieldForceWeb.Repository.Services.UserManagement
                 {
                     parameter.AddParam("@pUpdateBy", entryUserMasterId, DbType.Decimal);
                 }
+                parameter.AddParam("@pSourceFormId", userdetails.SourceFormId > 0 ? userdetails.SourceFormId : 11, DbType.Int64);
 
 
                 parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);

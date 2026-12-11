@@ -1,4 +1,9 @@
 import { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
+import { useMenu } from "../../../menucontext";
+import { MODULE_REGISTRY, resolveMenuPath } from "../../utils/menuRouteMap";
+import { useControlSettings } from "../../../modules/settings/usecontrolsettings/hooks/useControlSettings";
 import DataTableTopBar from "./DataTableTopBar";
 import DataTableTable from "./DataTableTable";
 import DataTableBottomBar from "./DataTableBottomBar";
@@ -31,6 +36,7 @@ export default function DataTable<T extends Record<string, unknown>>({
   onClone,
   onPrint,
   onApprove,
+  extraRowActions,
   onRowClick,
   emptyMessage = "No records found.",
   showToolbarActions = true,
@@ -47,14 +53,75 @@ export default function DataTable<T extends Record<string, unknown>>({
   renderMode: controlledRenderMode,
   onRenderModeChange,
   renderGridItem,
+  infiniteScroll = false,
+  hasMore = false,
+  onLoadMore,
   controlSettings,
   userId,
   onControlSettingsSaved,
 }: DataTableProps<T>) {
+  const { user } = useAuth();
+  const { menuItems } = useMenu();
+  const location = useLocation();
+
+  const resolvedUserId =
+    userId && userId > 0
+      ? userId
+      : Number(
+        (user as Record<string, unknown> | null)?.userID ??
+        (user as Record<string, unknown> | null)?.userId ??
+        0
+      );
+  const resolvedRoleId = Number(
+    (user as Record<string, unknown> | null)?.roleId ?? 0
+  );
+
+  const resolvedFormId = useMemo(() => {
+    if (controlSettings && controlSettings.length > 0 && controlSettings[0].formId > 0) {
+      return controlSettings[0].formId;
+    }
+    const target = location.pathname.toLowerCase().trim();
+    const walk = (nodes: typeof menuItems): number => {
+      for (const n of nodes) {
+        if (!n.children?.length) {
+          if (resolveMenuPath(n).split("?")[0].toLowerCase() === target && n.formId > 0) {
+            return n.formId;
+          }
+        } else {
+          const found = walk(n.children);
+          if (found > 0) return found;
+        }
+      }
+      return 0;
+    };
+    const fromMenu = walk(menuItems);
+    if (fromMenu > 0) return fromMenu;
+    return MODULE_REGISTRY.find((m) => m.path.toLowerCase() === target)?.formId ?? 0;
+  }, [controlSettings, location.pathname, menuItems]);
+
+  const shouldAutoFetchSettings = !(controlSettings && controlSettings.length > 0);
+  const { settings: autoListSettings, refreshSettings: refetchAutoSettings } = useControlSettings(
+    shouldAutoFetchSettings ? resolvedFormId : 0,
+    resolvedUserId,
+    "LIST",
+    resolvedRoleId
+  );
+
+  const effectiveControlSettings =
+    controlSettings && controlSettings.length > 0 ? controlSettings : autoListSettings;
+
+  const handleControlSettingsSaved = () => {
+    onControlSettingsSaved?.();
+    if (shouldAutoFetchSettings && resolvedFormId > 0) {
+      void refetchAutoSettings();
+    }
+  };
+
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({});
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
   const [internalDateRange, setInternalDateRange] = useState<DateRangeValue | null>(null);
   const [internalFilters, setInternalFilters] = useState<FilterCriterion[]>([]);
   const [excelFilters, setExcelFilters] = useState<Record<string, string[]>>({});
@@ -75,8 +142,12 @@ export default function DataTable<T extends Record<string, unknown>>({
       if (ib === -1) return -1;
       return ia - ib;
     });
-    return ordered.filter((c) => !hiddenCols[c.key]);
-  }, [columns, columnOrder, hiddenCols]);
+    return ordered
+      .filter((c) => !hiddenCols[c.key])
+      .map((c) =>
+        columnWidths[c.key] ? { ...c, width: `${columnWidths[c.key]}px` } : c
+      );
+  }, [columns, columnOrder, hiddenCols, columnWidths]);
 
   const inferredDateFields = useMemo(() => {
     if (dateFields.length > 0) return dateFields;
@@ -180,11 +251,19 @@ export default function DataTable<T extends Record<string, unknown>>({
     : activeFilters.length > 0 ||
       Object.values(excelFilters).some((v) => v.length > 0) ||
       Boolean(activeDateRange?.startDate || activeDateRange?.endDate)
-    ? sortedData.length
-    : totalItems ?? sortedData.length;
+      ? sortedData.length
+      : totalItems ?? sortedData.length;
+
+  const isGridView = activeRenderMode === "grid" && Boolean(renderGridItem);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-sm overflow-hidden">
+    <div
+      className={
+        isGridView
+          ? "space-y-2"
+          : "bg-white dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-sm overflow-hidden"
+      }
+    >
       <DataTableTopBar
         searchValue={searchValue}
         onSearch={onSearch}
@@ -200,13 +279,20 @@ export default function DataTable<T extends Record<string, unknown>>({
         columns={columns}
         hiddenCols={hiddenCols}
         columnOrder={columnOrder}
+        columnWidths={columnWidths}
         onToggleColumn={(key, visible) =>
           setHiddenCols((prev) => ({ ...prev, [key]: !visible }))
         }
         onReorderColumns={setColumnOrder}
+        onApplyColumns={(nextOrder, nextHidden, nextWidths) => {
+          setColumnOrder(nextOrder);
+          setHiddenCols(nextHidden);
+          setColumnWidths(nextWidths);
+        }}
         onResetColumns={() => {
           setHiddenCols({});
           setColumnOrder([]);
+          setColumnWidths({});
         }}
         selectedRows={selectedRows}
         bulkActions={bulkActions}
@@ -217,14 +303,30 @@ export default function DataTable<T extends Record<string, unknown>>({
           setInternalRenderMode(m);
           onRenderModeChange?.(m);
         }}
-        controlSettings={controlSettings}
-        userId={userId}
-        onControlSettingsSaved={onControlSettingsSaved}
+        controlSettings={effectiveControlSettings}
+        userId={resolvedUserId}
+        onControlSettingsSaved={handleControlSettingsSaved}
       />
 
-      {activeRenderMode === "grid" && renderGridItem ? (
-        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[calc(100vh-275px)] overflow-y-auto">
+      {isGridView && renderGridItem ? (
+        <div
+          onScroll={(e) => {
+            if (!infiniteScroll || !hasMore || !onLoadMore) return;
+            const el = e.currentTarget;
+            if (el.scrollTop + el.clientHeight >= el.scrollHeight - 140) {
+              onLoadMore();
+            }
+          }}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[calc(100dvh-250px)] sm:max-h-[calc(100vh-215px)] overflow-y-auto no-scrollbar pb-2 sm:pb-4"
+        >
           {sortedData.map((row, idx) => renderGridItem(row, idx))}
+          {infiniteScroll && (
+            <div className="col-span-full py-2 text-center text-[11px] text-secondary-sub">
+              {hasMore
+                ? `Showing ${sortedData.length} of ${effectiveTotalItems} — scroll for more`
+                : `Showing all ${sortedData.length} records`}
+            </div>
+          )}
         </div>
       ) : (
         <DataTableTable
@@ -253,17 +355,20 @@ export default function DataTable<T extends Record<string, unknown>>({
           onClone={onClone}
           onPrint={onPrint}
           onApprove={onApprove}
+          extraRowActions={extraRowActions}
           onRowClick={onRowClick}
         />
       )}
 
-      <DataTableBottomBar
-        totalItems={effectiveTotalItems}
-        currentPage={currentPage}
-        rowsPerPage={rowsPerPage}
-        onPageChange={onPageChange}
-        onRowsPerPageChange={onRowsPerPageChange}
-      />
+      {!infiniteScroll && (
+        <DataTableBottomBar
+          totalItems={effectiveTotalItems}
+          currentPage={currentPage}
+          rowsPerPage={rowsPerPage}
+          onPageChange={onPageChange}
+          onRowsPerPageChange={onRowsPerPageChange}
+        />
+      )}
 
       <DataTableFilter
         isOpen={filterDrawerOpen}

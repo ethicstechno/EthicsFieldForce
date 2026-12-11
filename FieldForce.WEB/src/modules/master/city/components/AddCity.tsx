@@ -6,7 +6,7 @@ import DynamicFormField, { type FieldDefinition } from "../../../../common/compo
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
-import { buildUdfSqlPayload } from "../../../../common/utils/udfValueConvert";
+import { buildUdfSqlPayload, loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { cityGetById, cityInsertUpdate } from "../services/CityService";
@@ -19,7 +19,10 @@ interface AddCityProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const DEFAULT_FORM: Record<string, unknown> = { cityID: 0, stateID: 0, zoneID: 0, cityCategoryID: 0, cityName: "", isActive: true };
@@ -37,7 +40,10 @@ export default function AddCity({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 16,
 }: AddCityProps) {
   const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const [loading, setLoading] = useState(false);
@@ -51,19 +57,32 @@ export default function AddCity({
       setFormData(DEFAULT_FORM);
       return;
     }
-    if (selectedRow) setFormData({ ...DEFAULT_FORM, ...selectedRow });
+    if (selectedRow) {
+      const zoneVal = Number(selectedRow.zoneID ?? selectedRow.zoneId ?? selectedRow.stateZoneID ?? selectedRow.stateZoneId ?? 0);
+      setFormData({ ...DEFAULT_FORM, ...selectedRow, zoneID: zoneVal });
+    }
     setLoading(true);
-    cityGetById(recordIdToEdit)
-      .then((res) => {
+    Promise.all([
+      cityGetById(recordIdToEdit),
+      loadHeaderUdfValues({
+        tableName: "CityMaster",
+        keyColumnName: "CityMasterId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (res?.data && typeof res.data === "object") {
-          setFormData({ ...DEFAULT_FORM, ...res.data });
+          const d = res.data as Record<string, unknown>;
+          const zoneVal = Number(d.zoneID ?? d.zoneId ?? d.stateZoneID ?? d.stateZoneId ?? 0);
+          setFormData({ ...DEFAULT_FORM, ...d, zoneID: zoneVal, ...udfValues });
         }
       })
       .catch(() => {
         if (!selectedRow) onSaveError("Failed to load City details");
       })
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, selectedRow, onSaveError]);
+  }, [isOpen, recordIdToEdit, selectedRow, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -86,13 +105,24 @@ export default function AddCity({
         ...formData,
         cityID: Number(formData.cityID ?? formData.cityId ?? recordIdToEdit ?? 0),
         stateID: Number(formData.stateID ?? formData.stateId ?? 0),
-        zoneID: Number(formData.zoneID ?? formData.zoneId ?? formData.stateZoneID ?? 0),
+        zoneID: Number(formData.zoneID ?? formData.zoneId ?? formData.stateZoneID ?? formData.stateZoneId ?? 0),
         cityCategoryID: Number(formData.cityCategoryID ?? formData.cityCategoryId ?? 0),
         isActive: Boolean(formData.isActive ?? true),
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 16,
         ...(udfPayload.hasUdf ? udfPayload : {}),
       };
       const res = await cityInsertUpdate(payload);
       if (res.code === 200) {
+        const savedId = Number(res.data ?? payload.cityID ?? 0);
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "CityMaster",
+            keyColumnName: "CityMasterId",
+            keyId: savedId,
+            settings: addSettings,
+            formData,
+          });
+        }
         onSaveSuccess(res.message || "City saved successfully");
       } else {
         onSaveError(res.message || "Failed to save City");
@@ -108,6 +138,9 @@ export default function AddCity({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -140,7 +173,7 @@ export default function AddCity({
           Loading...
         </div>
       ) : (
-        <form id="add-city-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-city-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout settings={addSettings} formData={formData} isViewMode={isViewMode} onChange={handleFieldChange} />
           ) : (

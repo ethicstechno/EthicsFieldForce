@@ -328,6 +328,40 @@ namespace FieldForceWeb.API.Controllers.Dashboard
             return Ok(result);
         }
 
+        [HttpGet]
+        [Route("api/Dashboard/component-types")]
+        public IActionResult GetComponentTypes()
+        {
+            StatusCode result = new StatusCode();
+            try
+            {
+                var list = new List<object>();
+                using (var conn = new SqlConnection(Helpers.ConnectionString))
+                using (var cmd = new SqlCommand("SELECT ComponentTypeId, ComponentTypeName FROM dbo.ComponentType WITH (NOLOCK) ORDER BY ComponentTypeId ASC", conn))
+                {
+                    conn.Open();
+                    using var reader = cmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        list.Add(new
+                        {
+                            componentTypeId = reader["ComponentTypeId"] != DBNull.Value ? Convert.ToInt32(reader["ComponentTypeId"]) : 0,
+                            componentTypeName = reader["ComponentTypeName"]?.ToString() ?? string.Empty
+                        });
+                    }
+                }
+                result.Code = 200;
+                result.Data = list;
+                result.Message = list.Count > 0 ? MessageResources.DataFound : MessageResources.DataNotFound;
+            }
+            catch (Exception ex)
+            {
+                result.Code = 500;
+                result.Message = ex.Message;
+            }
+            return Ok(result);
+        }
+
         [HttpPost]
         [Route("api/Dashboard/component/list")]
         public async Task<IActionResult> List([FromBody] DashboardSearchRequest? request = null)

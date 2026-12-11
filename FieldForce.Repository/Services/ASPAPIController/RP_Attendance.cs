@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.ASPAPIController;
 using FieldForceWeb.Repository.ServiceContracts.ASPAPIController;
 using System;
@@ -292,6 +292,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pBranchMasterId", leaveApplication.BranchMasterId);
                 parameter.AddParam("@pDivisionMasterId", leaveApplication.DivisionMasterId);
                 //parameter.AddParam("@pParameterString", leaveApplication.ParameterString);
+                parameter.AddParam("@pSourceFormId", leaveApplication.SourceFormId > 0 ? leaveApplication.SourceFormId : 210, DbType.Int64);
                 parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
                 if (arrayList != null && arrayList.Count > 0)
@@ -432,6 +433,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pStartDate", leaveApplication.FromDate.ToDateYYYYMMDD());
                 parameter.AddParam("@pEndDate", leaveApplication.ToDate.ToDateYYYYMMDD());
                 parameter.AddParam("@pParameterString", leaveApplication.ParameterString);
+                parameter.AddParam("@pSourceFormId", leaveApplication.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtAttendenceDetails, parameter);
                 return dtAttendenceDetails.ConvertToList<LeaveApplicationEntryList>();
             }

@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.ASPAPIController;
 using FieldForceWeb.Model.DropDown;
 using FieldForceWeb.Model.Master;
@@ -51,6 +51,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pParameterString", model.ParameterString);
                 parameter.AddParam("@pPageNo", model.PageNo);
                 parameter.AddParam("@pmultiplyFigure", model.MultiplyFigure);
+                parameter.AddParam("@pSourceFormId", model.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtAccountMasterDetails, parameter);
                  return dtAccountMasterDetails.ConvertToList<AccountMasterPartyDealerList>();
             }
@@ -116,6 +117,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pFilePath3", accountMaster.FilePath3);
                 parameter.AddParam("@pFilePath4", accountMaster.FilePath4);
                 parameter.AddParam("@pParameterString", accountMaster.ParameterString);
+                parameter.AddParam("@pSourceFormId", accountMaster.SourceFormId > 0 ? accountMaster.SourceFormId : 204, DbType.Int64);
                 parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);
 
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);

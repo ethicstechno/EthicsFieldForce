@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.ProjectMaster;
+using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Model.UserManagement;
 using System;
 using System.Collections.Generic;
@@ -16,5 +16,7 @@ namespace FieldForceWeb.Repository.ServiceContracts.UserManagement
         short Delete(decimal roleId, decimal entryUserMasterId, string connectionString);
         bool DeleteAllUserRoleDetails(decimal userRoleId, string connectionString);
         decimal InsertUpdate(UserRoleDetails userRoleDetails, string connectionString);
+        List<UserRoleDataAccessItem> GetDataAccess(decimal userRoleId, int referenceTableId, string connectionString);
+        void SaveDataAccess(decimal userRoleId, int referenceTableId, string recordIds, decimal createdBy, string connectionString);
     }
 }

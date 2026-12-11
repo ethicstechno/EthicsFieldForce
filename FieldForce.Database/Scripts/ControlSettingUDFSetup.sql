@@ -28,6 +28,7 @@ BEGIN
         [LookupSource] [varchar](100) NULL,
         [LookupOptions] [nvarchar](max) NULL,
         [DefaultValue] [varchar](250) NULL,
+        [MaxLength] [int] NULL,
         [DisplayOrder] [int] NOT NULL CONSTRAINT [DF_ControlSettingClient_DisplayOrder] DEFAULT ((1)),
         [ColumnWidth] [int] NOT NULL CONSTRAINT [DF_ControlSettingClient_ColumnWidth] DEFAULT ((4)),
         [IsVisible] [bit] NOT NULL CONSTRAINT [DF_ControlSettingClient_IsVisible] DEFAULT ((1)),
@@ -61,6 +62,8 @@ IF COL_LENGTH('dbo.ControlSettingClient', 'LookupSource') IS NULL
     ALTER TABLE dbo.ControlSettingClient ADD LookupSource VARCHAR(100) NULL;
 IF COL_LENGTH('dbo.ControlSettingClient', 'LookupOptions') IS NULL
     ALTER TABLE dbo.ControlSettingClient ADD LookupOptions NVARCHAR(MAX) NULL;
+IF COL_LENGTH('dbo.ControlSettingClient', 'MaxLength') IS NULL
+    ALTER TABLE dbo.ControlSettingClient ADD MaxLength INT NULL;
 IF COL_LENGTH('dbo.ControlSettingClient', 'MandatoryCondition') IS NULL
     ALTER TABLE dbo.ControlSettingClient ADD MandatoryCondition VARCHAR(1000) NULL;
 IF COL_LENGTH('dbo.ControlSettingClient', 'IsUserDefinedField') IS NULL

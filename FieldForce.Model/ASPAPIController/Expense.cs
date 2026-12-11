@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.Master;
+using FieldForceWeb.Model.Master;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -199,6 +199,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public string FilePath4 { get; set; }
        // public string ParameterString { get; set; }
         public long CategoryMasterId { get; set; }
+        public long SourceFormId { get; set; } = 207;
     }
     public class ExpenseGets
     {

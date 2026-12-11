@@ -1,12 +1,14 @@
 import { apiRequest } from "../../../../api/httpClient";
-import { API_CONFIG } from "../../../../common/config/api.config";
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 import type { ApiStatusResponse } from "../../../../api/services/authService";
 import type { DesignationItem, DesignationRequest } from "../types/Designation.types";
 
-const BASE = `${API_CONFIG.apiPrefix}/Designation`;
+const BASE = API_ENDPOINTS.MASTER_DESIGNATION;
 
-export const designationList = () =>
-  apiRequest<ApiStatusResponse<DesignationItem[]>>(`${BASE}/get`);
+export const designationList = (sourceFormId = 0) =>
+  apiRequest<ApiStatusResponse<DesignationItem[]>>(
+    `${BASE}/get${sourceFormId > 0 ? `?sourceFormId=${sourceFormId}` : ""}`
+  );
 
 export const designationGetById = (id: number) =>
   apiRequest<ApiStatusResponse<DesignationItem>>(`${BASE}/view/${id}`);

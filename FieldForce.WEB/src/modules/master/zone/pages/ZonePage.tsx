@@ -5,6 +5,7 @@ import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
 import AddZone from "../components/AddZone";
 import { zoneDelete, zoneList } from "../services/ZoneService";
@@ -16,12 +17,16 @@ const DEFAULT_COLUMNS: ColumnDef<ZoneItem>[] = [
 ];
 
 export default function ZonePage() {
-  const listService = useCallback(() => zoneList(), []);
+  const { SourceFormId, searchParams } = usePageParams();
+  const effectiveFormId =
+    searchParams.get("f") || searchParams.get("formId") ? SourceFormId : 15;
+
+  const listService = useCallback(() => zoneList(effectiveFormId), [effectiveFormId]);
 
   const master = useMasterPage<ZoneItem>({
     defaultTitle: "Zone",
     defaultSubtitle: "Manage territory zones.",
-    formId: 15,
+    formId: effectiveFormId,
     listService,
     deleteService: (row) => zoneDelete(Number(row.zoneID ?? row.zoneId ?? 0)),
     idField: "zoneID",
@@ -34,7 +39,7 @@ export default function ZonePage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -70,7 +75,10 @@ export default function ZonePage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

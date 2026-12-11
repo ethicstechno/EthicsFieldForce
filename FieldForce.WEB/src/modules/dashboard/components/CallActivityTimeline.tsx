@@ -479,7 +479,7 @@ export default function CallActivityTimeline({
         const dayLabels = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
         return (
-            <div className="p-4 flex flex-col h-full bg-white select-none min-w-[600px]">
+            <div className="p-4 flex flex-col h-full bg-white dark:bg-slate-900 select-none min-w-[600px]">
                 {/* Day Labels */}
                 <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold text-gray-400 mb-3">
                     {dayLabels.map(l => <span key={l}>{l}</span>)}
@@ -489,7 +489,7 @@ export default function CallActivityTimeline({
                 <div className="grid grid-cols-7 gap-2 flex-1">
                     {/* Empty cells before month start */}
                     {Array.from({ length: startDayIdx }).map((_, idx) => (
-                        <div key={`empty-${idx}`} className="h-14 bg-gray-50/20 rounded-xl" />
+                        <div key={`empty-${idx}`} className="h-14 bg-gray-50/20 dark:bg-slate-800/30 rounded-xl" />
                     ))}
 
                     {/* Month Day Cells */}
@@ -523,7 +523,7 @@ export default function CallActivityTimeline({
                                     ? "bg-primary text-white border-primary shadow-sm font-bold"
                                     : isToday
                                         ? "bg-primary/5 text-primary border-primary/20 hover:bg-primary/10"
-                                        : "bg-white border-gray-100 text-gray-700 hover:bg-gray-50/70"
+                                        : "bg-white dark:bg-slate-900 border-gray-100 dark:border-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50/70 dark:hover:bg-slate-800"
                                     }`}
                             >
                                 <span className="text-[11px] font-semibold leading-none">{dayNum}</span>
@@ -565,7 +565,7 @@ export default function CallActivityTimeline({
         ];
 
         return (
-            <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-3.5 h-full bg-white select-none min-w-[600px]">
+            <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-3.5 h-full bg-white dark:bg-slate-900 select-none min-w-[600px]">
                 {months.map((m, idx) => {
                     const daysInMonth = new Date(year, idx + 1, 0).getDate();
                     const isCurrentMonth =
@@ -587,7 +587,7 @@ export default function CallActivityTimeline({
                             }}
                             className={`p-3 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between h-20 hover:scale-[1.02] hover:shadow-sm ${isCurrentMonth
                                 ? "bg-primary/5 border-primary/20 text-primary"
-                                : "bg-white border-gray-100 hover:bg-gray-50 text-gray-700"
+                                : "bg-white dark:bg-slate-900 border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
                                 }`}
                         >
                             <div>
@@ -615,14 +615,14 @@ export default function CallActivityTimeline({
     const headerControls = (
         <div className="flex flex-wrap items-center justify-between gap-4 w-full sm:w-auto">
             {/* View Switcher: D W M Y */}
-            <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-0.5">
+            <div className="flex items-center gap-0.5 bg-gray-100 dark:bg-slate-800 rounded-lg p-0.5">
                 {(["D", "W", "M", "Y"] as const).map((v) => (
                     <button
                         key={v}
                         onClick={() => setActiveView(v)}
                         className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all ${activeView === v
-                            ? "bg-white text-gray-800 shadow-sm"
-                            : "text-gray-400 hover:text-gray-600"
+                            ? "bg-white dark:bg-slate-900 text-gray-800 dark:text-slate-100 shadow-sm"
+                            : "text-gray-400 hover:text-gray-600 dark:hover:text-slate-200"
                             }`}
                     >
                         {v}
@@ -634,23 +634,23 @@ export default function CallActivityTimeline({
             <div className="flex items-center gap-2">
                 <button
                     onClick={handlePrev}
-                    className="w-6 h-6 rounded-full bg-gray-50 border border-gray-100 hover:bg-gray-100 text-gray-500 hover:text-gray-700 flex items-center justify-center transition-colors"
+                    className="w-6 h-6 rounded-full bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-500 dark:text-slate-300 hover:text-gray-700 flex items-center justify-center transition-colors"
                 >
                     <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
                 </button>
-                <span className="text-xs font-semibold text-gray-700 font-mono">
+                <span className="text-xs font-semibold text-gray-700 dark:text-slate-200 font-mono">
                     {formattedDateRange}
                 </span>
                 <button
                     onClick={handleNext}
-                    className="w-6 h-6 rounded-full bg-gray-50 border border-gray-100 hover:bg-gray-100 text-gray-500 hover:text-gray-700 flex items-center justify-center transition-colors"
+                    className="w-6 h-6 rounded-full bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-500 dark:text-slate-300 hover:text-gray-700 flex items-center justify-center transition-colors"
                 >
                     <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
                 </button>
             </div>
 
             {/* Action Menu */}
-            <button className="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors">
+            <button className="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-600 dark:hover:text-slate-200 transition-colors">
                 <FontAwesomeIcon icon={faEllipsisV} className="w-3.5 h-3.5" />
             </button>
         </div>
@@ -665,10 +665,10 @@ export default function CallActivityTimeline({
                 bodyMaxHeight={height}
                 showMenu={false}
             >
-                <div className="relative border border-gray-100 rounded-2xl bg-white shadow-sm overflow-hidden flex flex-col">
+                <div className="relative border border-gray-100 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden flex flex-col">
                     {loading && (
-                        <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-50 flex items-center justify-center">
-                            <span className="text-xs text-slate-500 font-medium">Loading timeline...</span>
+                        <div className="absolute inset-0 bg-white/60 dark:bg-slate-950/70 backdrop-blur-[1px] z-50 flex items-center justify-center">
+                            <span className="text-xs text-slate-500 dark:text-slate-300 font-medium">Loading timeline...</span>
                         </div>
                     )}
                     {/* Scroll Container */}
@@ -687,10 +687,10 @@ export default function CallActivityTimeline({
                                 style={{ minWidth: timelineMinWidth }}
                             >
                                 {/* Sticky Header Row */}
-                                <div className="sticky top-0 z-30 bg-white flex border-b border-gray-100 py-3 pr-2">
+                                <div className="sticky top-0 z-30 bg-white dark:bg-slate-900 flex border-b border-gray-100 dark:border-slate-800 py-3 pr-2">
                                     {/* Left clock icon cell (Sticky in 2D) */}
-                                    <div className="w-[60px] flex-shrink-0 flex items-center justify-center sticky left-0 z-40 bg-white">
-                                        <div className="w-8 h-8 rounded-full border border-gray-100 flex items-center justify-center text-gray-400 bg-gray-50 shadow-inner">
+                                    <div className="w-[60px] flex-shrink-0 flex items-center justify-center sticky left-0 z-40 bg-white dark:bg-slate-900">
+                                        <div className="w-8 h-8 rounded-full border border-gray-100 dark:border-slate-700 flex items-center justify-center text-gray-400 bg-gray-50 dark:bg-slate-800 shadow-inner">
                                             <FontAwesomeIcon icon={faClock} className="w-3.5 h-3.5" />
                                         </div>
                                     </div>
@@ -718,7 +718,7 @@ export default function CallActivityTimeline({
                                                         ? "bg-primary text-white border-primary shadow-sm font-bold scale-[1.02]"
                                                         : isToday
                                                             ? "bg-primary/5 text-primary border-primary/30 hover:bg-primary/10"
-                                                            : "bg-gray-50/70 border-gray-100 text-gray-500 hover:bg-gray-100"
+                                                            : "bg-gray-50/70 dark:bg-slate-800 border-gray-100 dark:border-slate-700 text-gray-500 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700"
                                                         }`}
                                                 >
                                                     {day.toLocaleDateString("en-US", { weekday: "long" })}{" "}
@@ -732,7 +732,7 @@ export default function CallActivityTimeline({
                                 {/* Timeline Body (Hour Slots + Event Cards) */}
                                 <div className="flex relative" style={{ height: `${HOURS.length * HOUR_HEIGHT}px` }}>
                                     {/* Left Column Hour labels (Sticky in horizontal scroll) */}
-                                    <div className="w-[60px] flex-shrink-0 flex flex-col sticky left-0 z-20 bg-white/95 backdrop-blur-sm border-r border-gray-100 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">
+                                    <div className="w-[60px] flex-shrink-0 flex flex-col sticky left-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-r border-gray-100 dark:border-slate-800 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">
                                         {HOURS.map((hr) => (
                                             <div
                                                 key={hr}
@@ -1005,7 +1005,7 @@ export default function CallActivityTimeline({
                 onClose={() => setStackedModalEvents(null)}
                 title={`Timeline Activities (${stackedModalEvents?.length || 0})`}
                 size="md"
-                bodyClassName="p-4 space-y-3 max-h-[75vh]"
+                bodyClassName="p-4 space-y-2 max-h-[75vh]"
                 headerActions={
                     stackedModalEvents && stackedModalEvents[0] ? (
                         <button

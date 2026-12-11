@@ -1,11 +1,13 @@
 import { apiRequest } from "../../../../api/httpClient";
-import { API_CONFIG } from "../../../../common/config/api.config";
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 import type { ApiStatusResponse } from "../../../../api/services/authService";
 
-const BASE = `${API_CONFIG.apiPrefix}/ExpenseType`;
+const BASE = API_ENDPOINTS.MASTER_EXPENSE_TYPE;
 
-export const expenseTypeList = (_userId?: number) =>
-  apiRequest<ApiStatusResponse<unknown[]>>(`${BASE}/get`);
+export const expenseTypeList = (sourceFormId = 0) =>
+  apiRequest<ApiStatusResponse<unknown[]>>(
+    `${BASE}/get${sourceFormId > 0 ? `?sourceFormId=${sourceFormId}` : ""}`
+  );
 
 export const expenseTypeGetById = (id: number) =>
   apiRequest<ApiStatusResponse<Record<string, unknown>>>(`${BASE}/view/${id}`);

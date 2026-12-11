@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.ProjectMaster;
+using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.ProjectMaster;
 using System;
 using System.Collections;
@@ -28,7 +28,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
         #endregion
 
         #region Public Method
-        public List<VehicleType> Search(string parameterString, string connectionString)
+        public List<VehicleType> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -38,6 +38,7 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 parameter.CommandType = CommandType.StoredProcedure;
                 parameter.AddParam("@pVehicleTypeID", 0);
                 parameter.AddParam("@pIsActive", -1);
+                parameter.AddParam("@pSourceFormId", sourceFormId);
                 context.FillDataTable(connectionString, dtVehicleTypeSearch, parameter);
                 return dtVehicleTypeSearch.ConvertToList<VehicleType>();
             }
@@ -91,14 +92,26 @@ namespace FieldForceWeb.Repository.Services.ProjectMaster
                 {
                     parameter.AddParam("@pUpdateBy", entryUserMasterId, DbType.Decimal);
                 }
+                parameter.AddParam("@pSourceFormId", vehicleType.SourceFormId > 0 ? vehicleType.SourceFormId : 6, DbType.Int64);
                 
 
-                //parameter.AddParam("@returnValue", 0, DbType.Decimal, ParameterDirection.Output);
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
-                //if (arrayList != null && arrayList.Count > 0)
-                //{
-                //    vehicleType.VehicleTypeID = Convert.ToDecimal(arrayList[0]);
-                //}
+                if (vehicleType.VehicleTypeID == 0)
+                {
+                    if (arrayList != null && arrayList.Count > 0 && decimal.TryParse(arrayList[0]?.ToString(), out var insertedId) && insertedId > 0)
+                    {
+                        vehicleType.VehicleTypeID = insertedId;
+                    }
+                    else
+                    {
+                        var created = Search("", connectionString, vehicleType.SourceFormId > 0 ? vehicleType.SourceFormId : 6)?
+                            .FirstOrDefault(x => string.Equals(x.VehicleTypeName?.Trim(), vehicleType.VehicleTypeName?.Trim(), StringComparison.OrdinalIgnoreCase));
+                        if (created != null && created.VehicleTypeID > 0)
+                        {
+                            vehicleType.VehicleTypeID = created.VehicleTypeID;
+                        }
+                    }
+                }
                 return vehicleType.VehicleTypeID;
             }
             catch (Exception)

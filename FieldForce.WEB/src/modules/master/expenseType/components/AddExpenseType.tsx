@@ -6,7 +6,7 @@ import DynamicFormField, { type FieldDefinition } from "../../../../common/compo
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
-import { buildUdfSqlPayload } from "../../../../common/utils/udfValueConvert";
+import { buildUdfSqlPayload, loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { expenseTypeGetById, expenseTypeInsertUpdate } from "../services/ExpenseTypeService";
@@ -19,7 +19,10 @@ interface AddExpenseTypeProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const DEFAULT_FORM: Record<string, unknown> = { expenseTypeID: 0, expenseTypeName: "", controlModeID: 0, vehicleTypeID: 0, isActive: true };
@@ -36,7 +39,10 @@ export default function AddExpenseType({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 10,
 }: AddExpenseTypeProps) {
   const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const [loading, setLoading] = useState(false);
@@ -52,17 +58,27 @@ export default function AddExpenseType({
     }
     if (selectedRow) setFormData({ ...DEFAULT_FORM, ...selectedRow });
     setLoading(true);
-    expenseTypeGetById(recordIdToEdit)
-      .then((res) => {
+    Promise.all([
+      expenseTypeGetById(recordIdToEdit),
+      loadHeaderUdfValues({
+        tableName: "tblExpenseTypeMaster",
+        keyColumnName: "ExpenseTypeId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (res?.data && typeof res.data === "object") {
-          setFormData({ ...DEFAULT_FORM, ...res.data });
+          setFormData({ ...DEFAULT_FORM, ...res.data, ...udfValues });
+        } else if (Object.keys(udfValues).length > 0) {
+          setFormData((prev) => ({ ...prev, ...udfValues }));
         }
       })
       .catch(() => {
         if (!selectedRow) onSaveError("Failed to load Expense Type details");
       })
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, selectedRow, onSaveError]);
+  }, [isOpen, recordIdToEdit, selectedRow, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -87,10 +103,30 @@ export default function AddExpenseType({
         controlModeID: Number(formData.controlModeID ?? formData.controlModeId ?? 0),
         vehicleTypeID: Number(formData.vehicleTypeID ?? formData.vehicleTypeId ?? 0),
         isActive: Boolean(formData.isActive ?? true),
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 10,
         ...(udfPayload.hasUdf ? udfPayload : {}),
       };
       const res = await expenseTypeInsertUpdate(payload);
       if (res.code === 200) {
+        const savedId = Number(
+          (res.data && typeof res.data === "object"
+            ? (res.data as Record<string, unknown>).expenseTypeID ??
+              (res.data as Record<string, unknown>).expenseTypeId
+            : res.data) ??
+            formData.expenseTypeID ??
+            formData.expenseTypeId ??
+            recordIdToEdit ??
+            0
+        );
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "tblExpenseTypeMaster",
+            keyColumnName: "ExpenseTypeId",
+            keyId: savedId,
+            settings: addSettings,
+            formData,
+          });
+        }
         onSaveSuccess(res.message || "Expense Type saved successfully");
       } else {
         onSaveError(res.message || "Failed to save Expense Type");
@@ -106,6 +142,9 @@ export default function AddExpenseType({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -138,7 +177,7 @@ export default function AddExpenseType({
           Loading...
         </div>
       ) : (
-        <form id="add-expenseType-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-expenseType-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout settings={addSettings} formData={formData} isViewMode={isViewMode} onChange={handleFieldChange} />
           ) : (

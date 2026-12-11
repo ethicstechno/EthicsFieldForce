@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.Common;
 using FieldForceWeb.Repository;
 using System.Net;
@@ -36,7 +36,7 @@ namespace FieldForceWeb.BLL.Users
 
         #region Public Methods
        
-        public StatusCode Search(string parameterString, string connectionString)
+        public StatusCode Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             StatusCode statusCode = new StatusCode();
             try
@@ -45,7 +45,7 @@ namespace FieldForceWeb.BLL.Users
                 //{
                 //    parameterString = string.Format("CM.RoleName  like '%{0}%'", parameterString);
                 //}
-                var dtUsers = oRP_Users.Search(parameterString, connectionString);
+                var dtUsers = oRP_Users.Search(parameterString, connectionString, sourceFormId);
                 if (dtUsers != null)
                 {
                     statusCode.Code = (int)HttpStatusCode.OK;

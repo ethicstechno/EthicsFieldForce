@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFileImport, faPlus, faSpinner, faTrash, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FormSelect, type FormOption } from "../Forms";
 import { apiRequest } from "../../../api/httpClient";
-import { API_CONFIG } from "../../config/api.config";
+import { API_ENDPOINTS } from "../../config/api.config";
 
 export interface TransactionLineItem {
   inquiryDetailsId?: number;
@@ -82,14 +82,14 @@ export default function TransactionProductGrid({
     }
     let cancelled = false;
     setLoadingProducts(true);
-    void apiRequest<Record<string, unknown> | Record<string, unknown>[]>(`${API_CONFIG.apiPrefix}/Product/get`)
+    void apiRequest<Record<string, unknown> | Record<string, unknown>[]>(`${API_ENDPOINTS.MASTER_PRODUCT}/get`)
       .then((res) => {
         if (cancelled) return;
         const list = Array.isArray(res)
           ? res
           : Array.isArray((res as { data?: unknown })?.data)
-          ? ((res as { data: Record<string, unknown>[] }).data)
-          : [];
+            ? ((res as { data: Record<string, unknown>[] }).data)
+            : [];
         productCatalogCache = list;
         setProducts(list);
       })
@@ -209,8 +209,8 @@ export default function TransactionProductGrid({
     try {
       const endpoint =
         pendingImportType === "inquiry"
-          ? "/api/Inquiry/InquiryPendingDetailsGet"
-          : "/api/Quotation/QuotationPendingDetailsGet";
+          ? API_ENDPOINTS.INQUIRY_PENDING_DETAILS
+          : API_ENDPOINTS.QUOTATION_PENDING_DETAILS;
       const res = await apiRequest<unknown>(endpoint, {
         method: "POST",
         body: { userId },
@@ -218,8 +218,8 @@ export default function TransactionProductGrid({
       const list = Array.isArray(res)
         ? (res as Record<string, unknown>[])
         : Array.isArray((res as { data?: unknown })?.data)
-        ? ((res as { data: Record<string, unknown>[] }).data)
-        : [];
+          ? ((res as { data: Record<string, unknown>[] }).data)
+          : [];
       setPendingRows(list);
     } catch {
       setPendingRows([]);
@@ -275,7 +275,7 @@ export default function TransactionProductGrid({
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -411,8 +411,8 @@ export default function TransactionProductGrid({
                           value={item.productId || ""}
                           options={
                             item.productId > 0 &&
-                            item.productName &&
-                            !productOptions.some((o) => Number(o.value) === Number(item.productId))
+                              item.productName &&
+                              !productOptions.some((o) => Number(o.value) === Number(item.productId))
                               ? [{ value: item.productId, label: item.productName }, ...productOptions]
                               : productOptions
                           }

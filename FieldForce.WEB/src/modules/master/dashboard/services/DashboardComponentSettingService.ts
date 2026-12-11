@@ -163,6 +163,17 @@ export const dashboardComponentMasterList = async (
   );
 };
 
+export interface ComponentTypeOption {
+  componentTypeId: number;
+  componentTypeName: string;
+}
+
+export const getComponentTypes = async (): Promise<ApiResponse<ComponentTypeOption[]>> => {
+  return await httpClient.get<ApiResponse<ComponentTypeOption[]>>(
+    API_ENDPOINTS.DASHBOARD_COMPONENT_TYPES
+  );
+};
+
 // ─── Get Single ──────────────────────────────────────────────────────────────
 
 export const dashboardComponentMasterGet = async (

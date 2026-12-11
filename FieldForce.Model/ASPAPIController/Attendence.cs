@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.Master;
+using FieldForceWeb.Model.Master;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -231,6 +231,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public long CompanyMasterId { get; set; }
         public long BranchMasterId { get; set; }
         public long DivisionMasterId { get; set; }
+        public long SourceFormId { get; set; } = 210;
     }
 
     public class LeaveApplicationApproval : ResponseMessage

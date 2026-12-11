@@ -1,4 +1,4 @@
-﻿SET ANSI_NULLS ON
+SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
@@ -20,6 +20,7 @@ CREATE TABLE [dbo].[DashboardComponentFilter](
 	[LookupQuery] [nvarchar](max) NULL,
 	[DefaultValue] [varchar](500) NULL,
 	[DefaultQuery] [nvarchar](max) NULL,
+	[SearchCriteria] [varchar](max) NULL,
  CONSTRAINT [PK__Dashboar__F26A5C03F973E068] PRIMARY KEY CLUSTERED 
 (
 	[DashboardComponentFilterId] ASC

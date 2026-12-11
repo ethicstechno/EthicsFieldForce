@@ -1,11 +1,13 @@
 import { apiRequest } from "../../../../api/httpClient";
-import { API_CONFIG } from "../../../../common/config/api.config";
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 import type { ApiStatusResponse } from "../../../../api/services/authService";
 
-const BASE = `${API_CONFIG.apiPrefix}/UserCategoryGrade`;
+const BASE = API_ENDPOINTS.MASTER_USER_CATEGORY_GRADE;
 
-export const userCategoryGradeList = (_userId?: number) =>
-  apiRequest<ApiStatusResponse<unknown[]>>(`${BASE}/get`);
+export const userCategoryGradeList = (sourceFormId = 0) =>
+  apiRequest<ApiStatusResponse<unknown[]>>(
+    `${BASE}/get${sourceFormId > 0 ? `?sourceFormId=${sourceFormId}` : ""}`
+  );
 
 export const userCategoryGradeGetById = (id: number) =>
   apiRequest<ApiStatusResponse<Record<string, unknown>>>(`${BASE}/view/${id}`);

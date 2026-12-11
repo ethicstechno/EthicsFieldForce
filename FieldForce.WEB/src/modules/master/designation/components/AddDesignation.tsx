@@ -6,6 +6,7 @@ import DynamicFormField, { type FieldDefinition } from "../../../../common/compo
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
+import { loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import type { ControlSettingItem } from "../../../settings/usecontrolsettings/types/ControlSetting.types";
 import type { DesignationRequest } from "../types/Designation.types";
@@ -18,7 +19,10 @@ interface AddDesignationProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const DEFAULT_FORM: Record<string, unknown> = {
@@ -39,7 +43,10 @@ export default function AddDesignation({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 8,
 }: AddDesignationProps) {
   const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const [loading, setLoading] = useState(false);
@@ -55,11 +62,20 @@ export default function AddDesignation({
     }
 
     setLoading(true);
-    designationGetById(recordIdToEdit)
-      .then((res) => {
+    Promise.all([
+      designationGetById(recordIdToEdit),
+      loadHeaderUdfValues({
+        tableName: "DesignationMaster",
+        keyColumnName: "DesignationMasterId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (res.code === 200 && res.data) {
           setFormData({
             ...res.data,
+            ...udfValues,
             designationID: Number(res.data.designationID ?? recordIdToEdit),
             designationName: String(res.data.designationName ?? ""),
             isActive: Boolean(res.data.isActive ?? true),
@@ -68,7 +84,7 @@ export default function AddDesignation({
       })
       .catch(() => onSaveError("Failed to load designation details"))
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, onSaveError]);
+  }, [isOpen, recordIdToEdit, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -86,8 +102,24 @@ export default function AddDesignation({
     }
     setSaving(true);
     try {
-      const res = await designationInsertUpdate(formData as unknown as DesignationRequest);
+      const payload: DesignationRequest = {
+        ...(formData as unknown as DesignationRequest),
+        designationID: Number(formData.designationID ?? recordIdToEdit ?? 0),
+        isActive: Boolean(formData.isActive ?? true),
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 8,
+      };
+      const res = await designationInsertUpdate(payload);
       if (res.code === 200) {
+        const savedId = Number(res.data ?? formData.designationID ?? recordIdToEdit ?? 0);
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "DesignationMaster",
+            keyColumnName: "DesignationMasterId",
+            keyId: savedId,
+            settings: addSettings,
+            formData,
+          });
+        }
         onSaveSuccess(res.message || "Designation saved successfully");
       } else {
         onSaveError(res.message || "Failed to save designation");
@@ -107,6 +139,9 @@ export default function AddDesignation({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -139,7 +174,7 @@ export default function AddDesignation({
           Loading...
         </div>
       ) : (
-        <form id="add-designation-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-designation-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout
               settings={addSettings}

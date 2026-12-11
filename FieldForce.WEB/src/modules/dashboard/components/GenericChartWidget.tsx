@@ -777,7 +777,9 @@ export default function GenericChartWidget({
             plugins: {
                 legend: {
                     display: isPie ? showLegend : (showLegend && !isRadial),
-                    position: effectiveConfig.legendPosition,
+                    position: (typeof window !== "undefined" && window.innerWidth < 640 && (effectiveConfig.legendPosition === "right" || effectiveConfig.legendPosition === "left"))
+                        ? "bottom"
+                        : effectiveConfig.legendPosition,
                     align: effectiveConfig.legendAlign || "center",
                     onHover: isPie ? (_evt: any, item: any, legend: any) => {
                         const dataset = legend.chart.data.datasets?.[0];
@@ -1860,7 +1862,7 @@ export default function GenericChartWidget({
                     }}
                 >
                     {missingMandatoryFilters.length > 0 ? (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-slate-50/80 rounded-xl border border-dashed border-amber-300 gap-1.5 z-10">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center p-2 text-center bg-slate-50/80 rounded-xl border border-dashed border-amber-300 gap-1.5 z-10">
                             <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 font-bold text-sm">
                                 ⚠️
                             </div>
@@ -1939,10 +1941,10 @@ export default function GenericChartWidget({
             >
                 <div
                     id={`chart-fullscreen-content-${componentId}`}
-                    className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full min-h-[500px] p-4 bg-white rounded-2xl"
+                    className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full min-h-[500px] p-2 bg-white rounded-2xl"
                 >
                     {/* Left Column: Large Chart (Col Span 7) */}
-                    <div className="lg:col-span-7 flex flex-col justify-between border border-gray-100 rounded-2xl p-4 bg-white shadow-sm">
+                    <div className="lg:col-span-7 flex flex-col justify-between border border-gray-100 rounded-2xl p-2 bg-white shadow-sm">
                         <div className="flex items-center justify-between mb-4 border-b border-gray-100 pb-2">
                             <h4 className="text-[12px] font-bold text-gray-500 tracking-wider">
                                 Chart Visualization
@@ -1981,7 +1983,7 @@ export default function GenericChartWidget({
                     </div>
 
                     {/* Right Column: Raw Data Table (Col Span 5) */}
-                    <div className="lg:col-span-5 flex flex-col border border-gray-100 rounded-2xl p-4 bg-gray-50/50 shadow-sm">
+                    <div className="lg:col-span-5 flex flex-col border border-gray-100 rounded-2xl p-2 bg-gray-50/50 shadow-sm">
                         <div className="flex flex-col sm:flex-row gap-2 items-center justify-between mb-4 pb-2 border-b border-gray-200/50">
                             <h4 className="text-[12px] font-bold text-gray-500 tracking-wider">
                                 Detailed Raw Data ({filteredRows.length} rows)

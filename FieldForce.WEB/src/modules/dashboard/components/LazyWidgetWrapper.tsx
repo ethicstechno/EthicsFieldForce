@@ -79,7 +79,7 @@ export function LazyWidgetWrapper({
         children
       ) : (
         <div
-          className="w-full h-full rounded-3xl border border-gray-100/90 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/40 p-4 shadow-sm flex flex-col justify-between animate-pulse"
+          className="w-full h-full rounded-3xl border border-gray-100/90 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/40 p-2 shadow-sm flex flex-col justify-between animate-pulse"
           style={{ minHeight: heightStyle }}
         >
           <div className="flex items-center justify-between">

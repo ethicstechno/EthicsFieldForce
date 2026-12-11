@@ -1,4 +1,4 @@
-﻿
+
 CREATE TABLE [dbo].[tblProduct](
 	[ProductId] [numeric](18, 0) IDENTITY(1,1) NOT NULL,
 	[ProductName] [varchar](100) NULL,
@@ -17,7 +17,8 @@ CREATE TABLE [dbo].[tblProduct](
 	[UpdateBy] [numeric](18, 0) NULL,
 	[UpdateDateTime] [datetime] NULL,
 	[Deleteby] [numeric](18, 0) NULL,
-	[DeleteDateTime] [datetime] NULL
+	[DeleteDateTime] [datetime] NULL,
+	[SourceFormId] [bigint] NOT NULL CONSTRAINT [DF_tblProduct_SourceFormId] DEFAULT ((233))
 ) ON [PRIMARY]
 GO
 

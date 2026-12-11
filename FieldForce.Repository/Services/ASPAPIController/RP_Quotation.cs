@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.ASPAPIController;
 using FieldForceWeb.Repository.ServiceContracts.ASPAPIController;
 using System;
@@ -50,6 +50,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pStartDate", quotationlistget.FromDate.ToDateYYYYMMDD());
                 parameter.AddParam("@pEndDate", quotationlistget.ToDate.ToDateYYYYMMDD());
                 parameter.AddParam("@pIsFromApproval", (quotationlistget.IsFromApproval == null? 0: quotationlistget.IsFromApproval));
+                parameter.AddParam("@pSourceFormId", quotationlistget.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtQuotationDetails, parameter);
                 return dtQuotationDetails.ConvertToList<QuotationSearchList>();
             }
@@ -116,6 +117,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pTermsAndCondition", quotation.TermsAndCondition);       
                 parameter.AddParam("@pUserId", quotation.UserId, DbType.Int64);
                 parameter.AddParam("@pParameterString", quotation.ParameterString);
+                parameter.AddParam("@pSourceFormId", quotation.SourceFormId > 0 ? quotation.SourceFormId : 213, DbType.Int64);
                 parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);
 
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);
@@ -261,8 +263,6 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.CommandText = "spQuotationDetails_Get";
                 parameter.CommandType = CommandType.StoredProcedure;
                 parameter.AddParam("@pQuotationId", quotationlistget.QuotationId);
-                parameter.AddParam("@pUserId", quotationlistget.UserId);
-                parameter.AddParam("@pParameterString", quotationlistget.ParameterString);
                 context.FillDataSet(connectionString, dsQuotationDetails, parameter);
                 return dsQuotationDetails;
             }

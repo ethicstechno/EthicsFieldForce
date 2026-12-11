@@ -80,6 +80,7 @@ namespace FieldForceWeb.Model.ControlSettingMaster
         public string? LookupSource { get; set; }
         public string? LookupOptions { get; set; }
         public string? DefaultValue { get; set; }
+        public int? MaxLength { get; set; }
         public int DisplayOrder { get; set; } = 1;
         public int ColumnWidth { get; set; } = 4;
         public bool IsVisible { get; set; } = true;

@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.Common;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository;
@@ -60,7 +60,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
             }
             return statusCode;
         }
-        public StatusCode Search(string parameterString, string connectionString)
+        public StatusCode Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             StatusCode statusCode = new StatusCode();
             try
@@ -69,7 +69,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
                 //{
                 //    parameterString = string.Format("CM.CountryName  like '%{0}%'", parameterString);
                 //}
-                var dtCountry = oRP_Country.Search(parameterString, connectionString);
+                var dtCountry = oRP_Country.Search(parameterString, connectionString, sourceFormId);
                 if (dtCountry != null)
                 {
                     statusCode.Code = (int)HttpStatusCode.OK;
@@ -102,7 +102,8 @@ namespace FieldForceWeb.BLL.ProjectMaster
             try
             {
                 oRP_Country = new RP_Country(context);
-                var dtCountry = oRP_Country.Search("", connectionString);
+                long effectiveSourceFormId = country.SourceFormId > 0 ? country.SourceFormId : 13;
+                var dtCountry = oRP_Country.Search("", connectionString, effectiveSourceFormId);
                 int count = 0;
                 if (dtCountry != null)
                 {                    

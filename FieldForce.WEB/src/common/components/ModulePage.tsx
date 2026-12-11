@@ -12,6 +12,7 @@ import { buildColumnsFromControlSettings } from "../utils/controlSettingColumnUt
 import { apiRequest } from "../../api/httpClient";
 import type { ModuleConfig } from "../utils/menuRouteMap";
 
+import { API_ENDPOINTS } from "../config/api.config";
 interface ModulePageProps {
   config: ModuleConfig;
 }
@@ -20,14 +21,14 @@ export default function ModulePage({ config }: ModulePageProps) {
   const { user } = useAuth();
   const userId = Number(
     (user as Record<string, unknown> | null)?.userID ??
-      (user as Record<string, unknown> | null)?.userId ??
-      0
+    (user as Record<string, unknown> | null)?.userId ??
+    0
   );
   const [formState, setFormState] = useState<Record<string, unknown>>({});
 
   const listService = useCallback(() => {
     if (config.apiEndpoint) return apiRequest<unknown>(config.apiEndpoint);
-    return apiRequest<unknown>("/api/DynamicPage/GetDynamicScreenMenuList", {
+    return apiRequest<unknown>(API_ENDPOINTS.DYNAMIC_SCREEN_MENU_LIST, {
       method: "POST",
       body: { userId },
     });
@@ -55,7 +56,7 @@ export default function ModulePage({ config }: ModulePageProps) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         showAdd={false}
@@ -97,7 +98,7 @@ export default function ModulePage({ config }: ModulePageProps) {
           </button>
         }
       >
-        <form id="module-offcanvas-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="module-offcanvas-form" onSubmit={handleSubmit} className="space-y-2">
           <DynamicFormLayout
             settings={master.addSettings}
             formData={formState}

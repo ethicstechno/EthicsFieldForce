@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.API.Controllers.Common;
+using FieldForceWeb.API.Controllers.Common;
 using FieldForceWeb.API.oAuthHelpher;
 using FieldForceWeb.BLL.Common;
 using FieldForceWeb.BLL.ProjectMaster;
@@ -30,7 +30,7 @@ namespace FieldForceWeb.API.Controllers.ProjectMaster
         [AuthorizeAPI]
         [HttpGet]
         [Route(Helpers.APIPrefix + "[controller]/get")]
-        public IActionResult DesignationGet()
+        public IActionResult DesignationGet([FromQuery] long sourceFormId = 0)
         {
             string parameterString = "";
             parameterString = (string.IsNullOrEmpty(parameterString) ? "" : parameterString.Trim());
@@ -53,7 +53,7 @@ namespace FieldForceWeb.API.Controllers.ProjectMaster
             }
             #endregion
 
-            var response = designationMaster.Search(parameterString, this.GetClaimsValue(SessionValue.connectionString.ToString()));
+            var response = designationMaster.Search(parameterString, this.GetClaimsValue(SessionValue.connectionString.ToString()), sourceFormId);
             if (response != null)
             {
                 response.CurrentDateTime = Helpers.GetUTCWiseCurrentDatime();

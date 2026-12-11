@@ -5,6 +5,7 @@ import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
 import AddProduct from "../components/AddProduct";
 import { productDelete, productList } from "../services/ProductService";
@@ -12,17 +13,29 @@ import type { ProductItem } from "../types/Product.types";
 
 const DEFAULT_COLUMNS: ColumnDef<ProductItem>[] = [
   { key: "productName", label: "Product Name" },
-  { key: "productGroupName", label: "Product Group" },
-  { key: "mrp", label: "MRP" },
+  { key: "productGroup", label: "Product Group" },
+  { key: "unit", label: "Unit" },
+  { key: "altUnit", label: "AltUnit" },
+  { key: "conversionFactor", label: "Conversion Factor", align: "right" },
+  { key: "mrp", label: "MRP", align: "right" },
+  { key: "salesPrice1", label: "Sales Price1", align: "right" },
+  { key: "salesPrice2", label: "Sales Price2", align: "right" },
+  { key: "isActive", label: "Status" },
+  { key: "imgFilePath", label: "Image" },
+  { key: "catalogueFilePath", label: "Catalogue Image" },
 ];
 
 export default function ProductPage() {
-  const listService = useCallback(() => productList(), []);
+  const { SourceFormId, searchParams } = usePageParams();
+  const effectiveFormId =
+    searchParams.get("f") || searchParams.get("formId") ? SourceFormId : 233;
+
+  const listService = useCallback(() => productList(effectiveFormId), [effectiveFormId]);
 
   const master = useMasterPage<ProductItem>({
     defaultTitle: "Product",
     defaultSubtitle: "Manage products, SKUs, and pricing.",
-    formId: 233,
+    formId: effectiveFormId,
     listService,
     deleteService: (row) => productDelete(Number(row.productId ?? 0)),
     idField: "productId",
@@ -35,7 +48,7 @@ export default function ProductPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -71,7 +84,10 @@ export default function ProductPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

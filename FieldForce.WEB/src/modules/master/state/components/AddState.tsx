@@ -6,7 +6,7 @@ import DynamicFormField, { type FieldDefinition } from "../../../../common/compo
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
-import { buildUdfSqlPayload } from "../../../../common/utils/udfValueConvert";
+import { buildUdfSqlPayload, loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { stateGetById, stateInsertUpdate } from "../services/StateService";
@@ -19,13 +19,17 @@ interface AddStateProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const DEFAULT_FORM: Record<string, unknown> = { stateID: 0, countryID: 0, stateName: "", stateCode: "", isActive: true };
 const FALLBACK_FIELDS: FieldDefinition[] = [
-  { name: "countryID", label: "Country ID", type: "number", required: true },
-  { name: "stateName", label: "State Name", type: "text", required: true },
+  { name: "countryID", label: "Country", type: "select", required: true },
+  { name: "stateCode", label: "State Code", type: "text", required: true, maxLength: 2 },
+  { name: "stateName", label: "State Name", type: "text", required: true, maxLength: 50 },
   { name: "isActive", label: "Is Active", type: "checkbox" },
 ];
 
@@ -37,7 +41,10 @@ export default function AddState({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 14,
 }: AddStateProps) {
   const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const [loading, setLoading] = useState(false);
@@ -53,17 +60,25 @@ export default function AddState({
     }
     if (selectedRow) setFormData({ ...DEFAULT_FORM, ...selectedRow });
     setLoading(true);
-    stateGetById(recordIdToEdit)
-      .then((res) => {
+    Promise.all([
+      stateGetById(recordIdToEdit),
+      loadHeaderUdfValues({
+        tableName: "StateMaster",
+        keyColumnName: "StateMasterId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (res?.data && typeof res.data === "object") {
-          setFormData({ ...DEFAULT_FORM, ...res.data });
+          setFormData({ ...DEFAULT_FORM, ...res.data, ...udfValues });
         }
       })
       .catch(() => {
         if (!selectedRow) onSaveError("Failed to load State details");
       })
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, selectedRow, onSaveError]);
+  }, [isOpen, recordIdToEdit, selectedRow, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -87,10 +102,21 @@ export default function AddState({
         stateID: Number(formData.stateID ?? formData.stateId ?? recordIdToEdit ?? 0),
         countryID: Number(formData.countryID ?? formData.countryId ?? 0),
         isActive: Boolean(formData.isActive ?? true),
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 14,
         ...(udfPayload.hasUdf ? udfPayload : {}),
       };
       const res = await stateInsertUpdate(payload);
       if (res.code === 200) {
+        const savedId = Number(res.data ?? payload.stateID ?? 0);
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "StateMaster",
+            keyColumnName: "StateMasterId",
+            keyId: savedId,
+            settings: addSettings,
+            formData,
+          });
+        }
         onSaveSuccess(res.message || "State saved successfully");
       } else {
         onSaveError(res.message || "Failed to save State");
@@ -106,6 +132,9 @@ export default function AddState({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -138,7 +167,7 @@ export default function AddState({
           Loading...
         </div>
       ) : (
-        <form id="add-state-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-state-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout settings={addSettings} formData={formData} isViewMode={isViewMode} onChange={handleFieldChange} />
           ) : (

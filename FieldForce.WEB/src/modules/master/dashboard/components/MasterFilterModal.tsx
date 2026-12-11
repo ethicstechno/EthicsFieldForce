@@ -23,6 +23,7 @@ import {
   faPen,
 } from "@fortawesome/free-solid-svg-icons";
 import Modal from "../../../../common/components/Modal";
+import { useAlert } from "../../../../common/components/AlertModal";
 import {
   FormInput,
   FormSelect,
@@ -101,6 +102,7 @@ export default function MasterFilterModal({
   filterToEdit,
   onSaveSuccess,
 }: MasterFilterModalProps) {
+  const { showAlert } = useAlert();
   const [form, setForm] = useState<DashboardComponentFilterItem>({
     dashboardComponentFilterId: 0,
     dashboardComponentId: 0,
@@ -418,10 +420,16 @@ export default function MasterFilterModal({
         });
         onClose();
       } else {
-        alert(res?.message || "Failed to save master filter");
+        showAlert(res?.message || "Failed to save master filter", {
+          title: "Master Filter",
+          variant: "danger",
+        });
       }
     } catch {
-      alert("Error occurred while saving master filter");
+      showAlert("Error occurred while saving master filter", {
+        title: "Master Filter",
+        variant: "danger",
+      });
     } finally {
       setSaving(false);
     }
@@ -828,7 +836,7 @@ export default function MasterFilterModal({
           </div>
 
           {/* FIELD PROPERTIES (Toggles Card) */}
-          <div className="bg-primary/[0.03] border border-primary/20 rounded-2xl p-4 sm:p-4.5 flex flex-col gap-3 mt-1 shadow-2xs">
+          <div className="bg-primary/[0.03] border border-primary/20 rounded-2xl p-2 sm:p-4.5 flex flex-col gap-3 mt-1 shadow-2xs">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <div className="w-5 h-5 rounded-md bg-primary/10 flex items-center justify-center text-primary">
@@ -845,37 +853,32 @@ export default function MasterFilterModal({
               {/* Is Mandatory */}
               <div
                 onClick={() => setForm((p) => ({ ...p, isMandatory: !p.isMandatory }))}
-                className={`border rounded-xl p-2.5 sm:px-3 sm:py-2.5 flex items-center justify-between gap-2 cursor-pointer transition-all shadow-2xs hover:shadow-xs select-none ${
-                  form.isMandatory
+                className={`border rounded-xl p-2.5 sm:px-3 sm:py-2.5 flex items-center justify-between gap-2 cursor-pointer transition-all shadow-2xs hover:shadow-xs select-none ${form.isMandatory
                     ? "bg-rose-50/70 border-rose-300 ring-1 ring-rose-200/60"
                     : "bg-white border-gray-200/90 hover:border-gray-300 hover:bg-gray-50/60"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <div
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                      form.isMandatory ? "bg-rose-100 text-rose-600" : "bg-gray-100 text-gray-400"
-                    }`}
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${form.isMandatory ? "bg-rose-100 text-rose-600" : "bg-gray-100 text-gray-400"
+                      }`}
                   >
                     <FontAwesomeIcon icon={faAsterisk} className="text-xs" />
                   </div>
                   <span
-                    className={`text-xs whitespace-nowrap transition-colors ${
-                      form.isMandatory ? "text-rose-900 font-bold" : "text-gray-700 font-semibold"
-                    }`}
+                    className={`text-xs whitespace-nowrap transition-colors ${form.isMandatory ? "text-rose-900 font-bold" : "text-gray-700 font-semibold"
+                      }`}
                   >
                     Is Mandatory
                   </span>
                 </div>
                 <div
-                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out pointer-events-none ${
-                    form.isMandatory ? "bg-rose-500" : "bg-gray-200"
-                  }`}
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out pointer-events-none ${form.isMandatory ? "bg-rose-500" : "bg-gray-200"
+                    }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out ${
-                      form.isMandatory ? "translate-x-4" : "translate-x-0"
-                    }`}
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out ${form.isMandatory ? "translate-x-4" : "translate-x-0"
+                      }`}
                   />
                 </div>
               </div>
@@ -883,37 +886,32 @@ export default function MasterFilterModal({
               {/* Is Active */}
               <div
                 onClick={() => setForm((p) => ({ ...p, isActive: !p.isActive }))}
-                className={`border rounded-xl p-2.5 sm:px-3 sm:py-2.5 flex items-center justify-between gap-2 cursor-pointer transition-all shadow-2xs hover:shadow-xs select-none ${
-                  form.isActive
+                className={`border rounded-xl p-2.5 sm:px-3 sm:py-2.5 flex items-center justify-between gap-2 cursor-pointer transition-all shadow-2xs hover:shadow-xs select-none ${form.isActive
                     ? "bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-200/60"
                     : "bg-white border-gray-200/90 hover:border-gray-300 hover:bg-gray-50/60"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <div
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                      form.isActive ? "bg-emerald-100 text-emerald-600" : "bg-gray-100 text-gray-400"
-                    }`}
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${form.isActive ? "bg-emerald-100 text-emerald-600" : "bg-gray-100 text-gray-400"
+                      }`}
                   >
                     <FontAwesomeIcon icon={faCheck} className="text-xs" />
                   </div>
                   <span
-                    className={`text-xs whitespace-nowrap transition-colors ${
-                      form.isActive ? "text-emerald-900 font-bold" : "text-gray-700 font-semibold"
-                    }`}
+                    className={`text-xs whitespace-nowrap transition-colors ${form.isActive ? "text-emerald-900 font-bold" : "text-gray-700 font-semibold"
+                      }`}
                   >
                     Is Active
                   </span>
                 </div>
                 <div
-                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out pointer-events-none ${
-                    form.isActive ? "bg-emerald-500" : "bg-gray-200"
-                  }`}
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out pointer-events-none ${form.isActive ? "bg-emerald-500" : "bg-gray-200"
+                    }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out ${
-                      form.isActive ? "translate-x-4" : "translate-x-0"
-                    }`}
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out ${form.isActive ? "translate-x-4" : "translate-x-0"
+                      }`}
                   />
                 </div>
               </div>

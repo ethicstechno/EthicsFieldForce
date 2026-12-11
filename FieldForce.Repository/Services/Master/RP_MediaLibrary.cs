@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.Master;
+using FieldForceWeb.Model.Master;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository.ServiceContracts.Master;
 using System;
@@ -29,7 +29,7 @@ namespace FieldForceWeb.Repository.Services.Master
         #endregion
 
         #region Public Method
-        public List<MediaLibrary> Search(string parameterString, string connectionString)
+        public List<MediaLibrary> Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             try
             {
@@ -38,6 +38,7 @@ namespace FieldForceWeb.Repository.Services.Master
                 parameter.CommandText = "spMediaLibrary_ListAll";
                 parameter.CommandType = CommandType.StoredProcedure;
                 parameter.AddParam("@pMediaId", 0);
+                parameter.AddParam("@pSourceFormId", sourceFormId);
                 context.FillDataTable(connectionString, dtDepartmentSearch, parameter);
                 return dtDepartmentSearch.ConvertToList<MediaLibrary>();
             }
@@ -76,6 +77,7 @@ namespace FieldForceWeb.Repository.Services.Master
                 parameter.AddParam("@pDescription", model.Description, DbType.String);
                 parameter.AddParam("@pStatus", model.Status, DbType.Int16);
                 parameter.AddParam("@pEntryUserMasterId", entryUserMasterId);
+                parameter.AddParam("@pSourceFormId", model.SourceFormId > 0 ? model.SourceFormId : 232, DbType.Int64);
                 parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);
 
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);

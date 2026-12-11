@@ -5,6 +5,7 @@ import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
 import AddCityCategory from "../components/AddCityCategory";
 import { cityCategoryDelete, cityCategoryList } from "../services/CityCategoryService";
@@ -16,12 +17,16 @@ const DEFAULT_COLUMNS: ColumnDef<CityCategoryItem>[] = [
 ];
 
 export default function CityCategoryPage() {
-  const listService = useCallback(() => cityCategoryList(), []);
+  const { SourceFormId, searchParams } = usePageParams();
+  const effectiveFormId =
+    searchParams.get("f") || searchParams.get("formId") ? SourceFormId : 17;
+
+  const listService = useCallback(() => cityCategoryList(effectiveFormId), [effectiveFormId]);
 
   const master = useMasterPage<CityCategoryItem>({
     defaultTitle: "City Category",
     defaultSubtitle: "Configure city tier categories (A/B/C).",
-    formId: 17,
+    formId: effectiveFormId,
     listService,
     deleteService: (row) => cityCategoryDelete(Number(row.cityCategoryID ?? row.cityCategoryId ?? 0)),
     idField: "cityCategoryID",
@@ -34,7 +39,7 @@ export default function CityCategoryPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -70,7 +75,10 @@ export default function CityCategoryPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

@@ -11,6 +11,7 @@ import { apiRequest } from "../../../../api/httpClient";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { quotationGetById, quotationInsertUpdate } from "../services/QuotationService";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 interface AddQuotationProps {
   isOpen: boolean;
   onClose: () => void;
@@ -19,8 +20,12 @@ interface AddQuotationProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
   suggestedDocNo?: string;
+  convertFromInquiry?: { header: Record<string, unknown>; items: TransactionLineItem[] } | null;
+  sourceFormId?: number;
 }
 
 const getTodayISO = () => {
@@ -73,8 +78,12 @@ export default function AddQuotation({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
   suggestedDocNo = "",
+  convertFromInquiry = null,
+  sourceFormId = 213,
 }: AddQuotationProps) {
   const { user } = useAuth();
   const userId = Number((user as Record<string, unknown> | null)?.userID ?? (user as Record<string, unknown> | null)?.userId ?? 0);
@@ -95,6 +104,61 @@ export default function AddQuotation({
     if (!isOpen) return;
     if (!recordIdToEdit) {
       const today = getTodayISO();
+      if (convertFromInquiry) {
+        const h = convertFromInquiry.header ?? {};
+        const udfEntries: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(h)) {
+          if (k.toLowerCase().endsWith("udf") && v !== null && v !== undefined) {
+            udfEntries[k] = v;
+          }
+        }
+        setFormData({
+          ...DEFAULT_FORM,
+          ...udfEntries,
+          quotationId: 0,
+          quotationDate: today,
+          expectedDispatchDate: today,
+          companyMasterId: Number(h.companyMasterId ?? 0),
+          companyName: String(h.companyName ?? ""),
+          branchMasterId: Number(h.branchMasterId ?? 0),
+          branchName: String(h.branchName ?? ""),
+          divisionMasterId: Number(h.divisionMasterId ?? 0),
+          divisionName: String(h.divisionName ?? ""),
+          categoryMasterId: Number(h.categoryMasterId ?? 0),
+          categoryName: String(h.categoryName ?? ""),
+          accountMasterId: Number(h.accountMasterId ?? 0),
+          accountName: String(h.accountName ?? ""),
+          contactPersonName: String(h.contactPersonName ?? ""),
+          consigneeAccountMasterId: Number(h.consigneeAccountMasterId ?? h.accountMasterId ?? 0),
+          distributorAccountMasterId: Number(h.distributorAccountMasterId ?? 0),
+          distributorAccountName: String(h.distributorAccountName ?? ""),
+          modeOfCommunication: Number(h.modeOfCommunication ?? 0),
+          remarks: String(h.remarks ?? ""),
+          filePath: String(h.filePath ?? ""),
+          filePath2: String(h.filePath2 ?? ""),
+          filePath3: String(h.filePath3 ?? ""),
+          filePath4: String(h.filePath4 ?? ""),
+          referenceTableName: "Inquiry",
+          referenceId: Number(h.inquiryId ?? 0),
+        });
+        setItems(convertFromInquiry.items ?? []);
+        const partyIdForShipping = Number(h.consigneeAccountMasterId ?? h.accountMasterId ?? 0);
+        if (partyIdForShipping > 0 && !String(h.shippingAddress ?? "").trim()) {
+          void apiRequest<{ address?: string; shippingAddress?: string }[]>(API_ENDPOINTS.SHIPPING_ADDRESS_GET, {
+            method: "POST",
+            body: { accountMasterId: partyIdForShipping },
+          })
+            .then((res) => {
+              const first = Array.isArray(res) ? res[0] : null;
+              const addr = String(first?.shippingAddress ?? first?.address ?? "").trim();
+              if (addr) {
+                setFormData((prev) => (String(prev.shippingAddress ?? "").trim() ? prev : { ...prev, shippingAddress: addr }));
+              }
+            })
+            .catch(() => {});
+        }
+        return;
+      }
       setFormData({ ...DEFAULT_FORM, quotationDate: today, expectedDispatchDate: today });
       setItems([]);
       return;
@@ -181,29 +245,46 @@ export default function AddQuotation({
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
-    if (name === "accountMasterId" && value) {
+    if ((name === "accountMasterId" || name === "consigneeAccountMasterId") && value) {
       const targetId = Number(value);
-      const applyParty = (list: Record<string, unknown>[]) => {
-        const party = list.find((p) => Number(p.accountMasterId ?? 0) === targetId);
-        if (!party) return;
-        setFormData((prev) => ({
-          ...prev,
-          accountName: String(party.accountName ?? prev.accountName ?? ""),
-          contactPersonName: String(party.contactPersonName ?? prev.contactPersonName ?? ""),
-        }));
-      };
-      if (partyCacheRef.current) {
-        applyParty(partyCacheRef.current);
-      } else {
-        void apiRequest<Record<string, unknown>[]>("/api/AccountMaster/GetPartyDealerList", {
+      if (name === "accountMasterId") {
+        const applyParty = (list: Record<string, unknown>[]) => {
+          const party = list.find((p) => Number(p.accountMasterId ?? 0) === targetId);
+          if (!party) return;
+          setFormData((prev) => ({
+            ...prev,
+            accountName: String(party.accountName ?? prev.accountName ?? ""),
+            contactPersonName: String(party.contactPersonName ?? prev.contactPersonName ?? ""),
+            consigneeAccountMasterId: Number(prev.consigneeAccountMasterId || targetId),
+          }));
+        };
+        if (partyCacheRef.current) {
+          applyParty(partyCacheRef.current);
+        } else {
+          void apiRequest<Record<string, unknown>[]>(API_ENDPOINTS.PARTY_DEALER_LIST, {
+            method: "POST",
+            body: { userId },
+          }).then((res) => {
+            if (Array.isArray(res)) {
+              partyCacheRef.current = res;
+              applyParty(res);
+            }
+          });
+        }
+      }
+      if (targetId > 0) {
+        void apiRequest<{ address?: string; shippingAddress?: string }[]>(API_ENDPOINTS.SHIPPING_ADDRESS_GET, {
           method: "POST",
-          body: { userId },
-        }).then((res) => {
-          if (Array.isArray(res)) {
-            partyCacheRef.current = res;
-            applyParty(res);
-          }
-        });
+          body: { accountMasterId: targetId },
+        })
+          .then((res) => {
+            const first = Array.isArray(res) ? res[0] : null;
+            const addr = String(first?.shippingAddress ?? first?.address ?? "").trim();
+            if (addr) {
+              setFormData((prev) => (String(prev.shippingAddress ?? "").trim() ? prev : { ...prev, shippingAddress: addr }));
+            }
+          })
+          .catch(() => {});
       }
     }
   };
@@ -255,6 +336,7 @@ export default function AddQuotation({
         expectedDispatchDate: normalizeDateISO(formData.expectedDispatchDate),
         quotationAmount: Number(totalAmount.toFixed(2)),
         totalQuantity: Number(totalQty.toFixed(3)),
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 213,
         quotationDetails: items.filter((it) => Number(it.productId) > 0),
       };
       const udfPayload = buildUdfSqlPayload(addSettings, normalizedForm);
@@ -317,6 +399,8 @@ export default function AddQuotation({
       loading={loading}
       isViewMode={isViewMode}
       isEdit={Boolean(recordIdToEdit)}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       addSettings={addSettings}
       formData={formData}
       onFieldChange={handleFieldChange}

@@ -6,7 +6,7 @@ import DynamicFormField, { type FieldDefinition } from "../../../../common/compo
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
-import { buildUdfSqlPayload } from "../../../../common/utils/udfValueConvert";
+import { buildUdfSqlPayload, loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 import { userCategoryGradeGetById, userCategoryGradeInsertUpdate } from "../services/UserCategoryGradeService";
@@ -19,7 +19,10 @@ interface AddUserCategoryGradeProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const DEFAULT_FORM: Record<string, unknown> = { userCategoryGradeID: 0, userCategoryGradeName: "", isActive: true };
@@ -36,7 +39,10 @@ export default function AddUserCategoryGrade({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 18,
 }: AddUserCategoryGradeProps) {
   const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const [loading, setLoading] = useState(false);
@@ -52,17 +58,25 @@ export default function AddUserCategoryGrade({
     }
     if (selectedRow) setFormData({ ...DEFAULT_FORM, ...selectedRow });
     setLoading(true);
-    userCategoryGradeGetById(recordIdToEdit)
-      .then((res) => {
+    Promise.all([
+      userCategoryGradeGetById(recordIdToEdit),
+      loadHeaderUdfValues({
+        tableName: "UserCategoryGradeMaster",
+        keyColumnName: "UserCategoryGradeMasterId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (res?.data && typeof res.data === "object") {
-          setFormData({ ...DEFAULT_FORM, ...res.data });
+          setFormData({ ...DEFAULT_FORM, ...res.data, ...udfValues });
         }
       })
       .catch(() => {
         if (!selectedRow) onSaveError("Failed to load User Category Grade details");
       })
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, selectedRow, onSaveError]);
+  }, [isOpen, recordIdToEdit, selectedRow, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -81,15 +95,49 @@ export default function AddUserCategoryGrade({
     setSaving(true);
     try {
       const udfPayload = buildUdfSqlPayload(addSettings, formData);
+      const gradeId = Number(formData.userCategoryGradeID ?? formData.userCategoryGradeId ?? recordIdToEdit ?? 0);
+      const isActiveVal = Boolean(formData.isActive ?? true);
+      const existingDetails = Array.isArray(formData.userCategoryGradeDetailInsertUpdateDetail)
+        ? formData.userCategoryGradeDetailInsertUpdateDetail
+        : [];
+      const detailList =
+        existingDetails.length > 0
+          ? existingDetails
+          : [
+            {
+              userCategoryGradeDetailID: 0,
+              userCategoryGradeID: gradeId,
+              userId: 0,
+              cityCategoryId: 0,
+              expenseTypeId: 0,
+              controlModeId: 0,
+              vehicleTypeId: 0,
+              limit: Number(formData.limit ?? 0),
+              isActive: isActiveVal,
+            },
+          ];
+
       const payload = {
         ...formData,
-        userCategoryGradeID: Number(formData.userCategoryGradeID ?? formData.userCategoryGradeId ?? recordIdToEdit ?? 0),
+        userCategoryGradeID: gradeId,
         userCategoryGradeName: String(formData.userCategoryGradeName ?? formData.categoryName ?? ""),
-        isActive: Boolean(formData.isActive ?? true),
+        isActive: isActiveVal,
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 18,
+        userCategoryGradeDetailInsertUpdateDetail: detailList,
         ...(udfPayload.hasUdf ? udfPayload : {}),
       };
       const res = await userCategoryGradeInsertUpdate(payload);
       if (res.code === 200) {
+        const savedId = Number(res.data ?? gradeId ?? 0);
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "UserCategoryGradeMaster",
+            keyColumnName: "UserCategoryGradeMasterId",
+            keyId: savedId,
+            settings: addSettings,
+            formData,
+          });
+        }
         onSaveSuccess(res.message || "User Category Grade saved successfully");
       } else {
         onSaveError(res.message || "Failed to save User Category Grade");
@@ -105,6 +153,9 @@ export default function AddUserCategoryGrade({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -137,7 +188,7 @@ export default function AddUserCategoryGrade({
           Loading...
         </div>
       ) : (
-        <form id="add-userCategoryGrade-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-userCategoryGrade-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout settings={addSettings} formData={formData} isViewMode={isViewMode} onChange={handleFieldChange} />
           ) : (

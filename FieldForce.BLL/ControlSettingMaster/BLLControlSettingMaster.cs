@@ -126,14 +126,16 @@ namespace FieldForceWeb.BLL.ControlSettingMaster
             return status;
         }
 
-        public StatusCode DeleteUserOverride(decimal id, decimal userId, string connectionString)
+        public StatusCode DeleteUserOverride(decimal id, decimal userId, string connectionString, decimal formId = 0)
         {
             var status = new StatusCode();
             try
             {
-                _repo.DeleteUserOverride(id, userId, connectionString);
+                _repo.DeleteUserOverride(id, userId, connectionString, formId);
                 status.Code = (int)HttpStatusCode.OK;
-                status.Message = "User override deleted successfully.";
+                status.Message = id == 0 && formId > 0
+                    ? "Default column settings restored successfully."
+                    : "User override deleted successfully.";
             }
             catch (Exception ex)
             {

@@ -5,6 +5,7 @@ import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
 import AddCity from "../components/AddCity";
 import { cityDelete, cityList } from "../services/CityService";
@@ -16,12 +17,16 @@ const DEFAULT_COLUMNS: ColumnDef<CityItem>[] = [
 ];
 
 export default function CityPage() {
-  const listService = useCallback(() => cityList(), []);
+  const { SourceFormId, searchParams } = usePageParams();
+  const effectiveFormId =
+    searchParams.get("f") || searchParams.get("formId") ? SourceFormId : 16;
+
+  const listService = useCallback(() => cityList(effectiveFormId), [effectiveFormId]);
 
   const master = useMasterPage<CityItem>({
     defaultTitle: "City",
     defaultSubtitle: "Manage cities and town classifications.",
-    formId: 16,
+    formId: effectiveFormId,
     listService,
     deleteService: (row) => cityDelete(Number(row.cityID ?? row.cityId ?? 0)),
     idField: "cityID",
@@ -34,7 +39,7 @@ export default function CityPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -70,7 +75,10 @@ export default function CityPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

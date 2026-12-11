@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Model.Master;
+using FieldForceWeb.Model.Master;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,6 +26,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public float Longitude { get; set; }
         public string Location { get; set; }
         public Int64 TripId { get; set; }
+        public Int64 DayLogId { get; set; }
         public Int64 PreviousVisitId { get; set; }
         public float MapKM { get; set; }
         public bool IsActive { get; set; }
@@ -79,6 +80,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public float Longitude { get; set; }
         public string Location { get; set; }
         public Int64 TripId { get; set; }
+        public Int64 DayLogId { get; set; }
         public Int64 PreviousVisitId { get; set; }
         public float MapKM { get; set; }
         public Int64 UserId { get; set; }
@@ -98,7 +100,8 @@ namespace FieldForceWeb.Model.ASPAPIController
         public string FilePath4 { get; set; }
         public string ParameterString { get; set; }
         public string ArchitectName { get; set; }
-        public List<VisitDetails> VisitDetail { get; set; }        
+        public List<VisitDetails> VisitDetail { get; set; }
+        public long SourceFormId { get; set; } = 205;
     }
     public class Visit : ResponseMessage
     {
@@ -119,6 +122,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public float Longitude { get; set; }
         public string Location { get; set; }
         public Int64 TripId { get; set; }
+        public Int64 DayLogId { get; set; }
         public Int64 PreviousVisitId { get; set; }
         public float MapKM { get; set; }
         public bool IsActive { get; set; }
@@ -177,6 +181,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public float Longitude { get; set; }
         public string Location { get; set; }
         public Int64 TripId { get; set; }
+        public Int64 DayLogId { get; set; }
         public Int64 PreviousVisitId { get; set; }
         public float MapKM { get; set; }
         public bool IsActive { get; set; }
@@ -231,6 +236,7 @@ namespace FieldForceWeb.Model.ASPAPIController
         public string ContactPersonName { get; set; }
         public Int64 VisitId { get; set; }
         public Int64 TripId { get; set; }
+        public Int64 DayLogId { get; set; }
         public Int64 PreviousVisitId { get; set; }
         public Int64 UserId { get; set; }
         public Int64 AccountMasterId { get; set; }
@@ -253,6 +259,7 @@ namespace FieldForceWeb.Model.ASPAPIController
     public class VisitFromPlace : FixedPayload
     {
         public Int64 TripId { get; set; }
+        public Int64 DayLogId { get; set; }
         public string TripFromPlace { get; set; }
         public float TripFromPlaceLatitude { get; set; }
         public float TripFromPlaceLongitude { get; set; }

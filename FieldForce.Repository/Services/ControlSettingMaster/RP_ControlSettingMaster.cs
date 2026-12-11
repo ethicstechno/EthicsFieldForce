@@ -123,6 +123,7 @@ namespace FieldForceWeb.Repository.Services.ControlSettingMaster
             param.AddParam("@LookupSource", req.LookupSource ?? (object)DBNull.Value, DbType.String);
             param.AddParam("@LookupOptions", req.LookupOptions ?? (object)DBNull.Value, DbType.String);
             param.AddParam("@DefaultValue", req.DefaultValue ?? (object)DBNull.Value, DbType.String);
+            param.AddParam("@MaxLength", req.MaxLength.HasValue && req.MaxLength.Value > 0 ? req.MaxLength.Value : (object)DBNull.Value, DbType.Int32);
             param.AddParam("@DisplayOrder", req.DisplayOrder, DbType.Int32);
             param.AddParam("@ColumnWidth", req.ColumnWidth, DbType.Int32);
             param.AddParam("@IsVisible", req.IsVisible, DbType.Boolean);
@@ -160,8 +161,30 @@ namespace FieldForceWeb.Repository.Services.ControlSettingMaster
             _context.FillDataTable(connectionString, dt, param);
         }
 
-        public void DeleteUserOverride(decimal id, decimal userId, string connectionString)
+        public void DeleteUserOverride(decimal id, decimal userId, string connectionString, decimal formId = 0)
         {
+            if (id <= 0 && formId > 0 && userId > 0)
+            {
+                using var conn = new System.Data.SqlClient.SqlConnection(connectionString);
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"
+UPDATE U
+SET U.IsActive = 0,
+    U.IsDeleted = 1,
+    U.UpdatedByUserMasterId = @UserId,
+    U.UpdatedDateTime = GETDATE()
+FROM dbo.ControlSettingUser U
+INNER JOIN dbo.ControlSettingMaster M ON M.ControlSettingMasterId = U.ControlSettingMasterId
+WHERE U.UserMasterId = @UserId
+  AND M.FormId = @FormId
+  AND U.IsDeleted = 0;";
+                cmd.Parameters.AddWithValue("@UserId", userId);
+                cmd.Parameters.AddWithValue("@FormId", formId);
+                cmd.ExecuteNonQuery();
+                return;
+            }
+
             var dt = new DataTable();
             var param = new Parameter
             {

@@ -28,6 +28,7 @@ export function buildColumnsFromControlSettings<T extends Record<string, unknown
         key: s.fieldName,
         label: s.fieldCaption || s.fieldName,
         sortable: s.isSortable,
+        width: s.columnWidth && s.columnWidth > 10 ? `${s.columnWidth}px` : undefined,
         render: s.fieldName.toLowerCase() === "isactive" ? renderStatusBadge : undefined,
       }));
   }

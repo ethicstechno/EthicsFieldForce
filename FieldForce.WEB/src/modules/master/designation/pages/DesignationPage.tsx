@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import PageHeaderSection from "../../../../common/components/PageHeaderSection";
 import DataTable, { type ColumnDef } from "../../../../common/components/table/DataTable";
 import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import AddDesignation from "../components/AddDesignation";
 import { designationDelete, designationList } from "../services/DesignationService";
 import type { DesignationItem } from "../types/Designation.types";
@@ -16,11 +17,10 @@ const DEFAULT_COLUMNS: ColumnDef<DesignationItem>[] = [
     label: "Status",
     render: (val) => (
       <span
-        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-          val
+        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${val
             ? "bg-badge4-bg text-badge4-text border-badge4-border"
             : "bg-badge6-bg text-badge6-text border-badge6-border"
-        }`}
+          }`}
       >
         {val ? "Active" : "Inactive"}
       </span>
@@ -29,10 +29,17 @@ const DEFAULT_COLUMNS: ColumnDef<DesignationItem>[] = [
 ];
 
 export default function DesignationPage() {
+  const { SourceFormId, searchParams } = usePageParams();
+  const effectiveFormId =
+    searchParams.get("f") || searchParams.get("formId") ? SourceFormId : 8;
+
+  const listService = useCallback(() => designationList(effectiveFormId), [effectiveFormId]);
+
   const master = useMasterPage<DesignationItem>({
     defaultTitle: "Designation",
     defaultSubtitle: "",
-    listService: designationList,
+    formId: effectiveFormId,
+    listService,
     deleteService: (row) => designationDelete(row.designationID),
     idField: "designationID",
     nameField: "designationName",
@@ -50,16 +57,15 @@ export default function DesignationPage() {
           render:
             s.fieldName.toLowerCase() === "isactive"
               ? (val) => (
-                  <span
-                    className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                      val
-                        ? "bg-badge4-bg text-badge4-text border-badge4-border"
-                        : "bg-badge6-bg text-badge6-text border-badge6-border"
+                <span
+                  className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${val
+                      ? "bg-badge4-bg text-badge4-text border-badge4-border"
+                      : "bg-badge6-bg text-badge6-text border-badge6-border"
                     }`}
-                  >
-                    {val ? "Active" : "Inactive"}
-                  </span>
-                )
+                >
+                  {val ? "Active" : "Inactive"}
+                </span>
+              )
               : undefined,
         }));
     }
@@ -67,10 +73,10 @@ export default function DesignationPage() {
   }, [master.listSettings]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
-        onAdd={master.handleAdd}
+        onAdd={master.permissions.allowAdd ? master.handleAdd : undefined}
         onRefresh={() => void master.refresh()}
         showConfigure={true}
         onConfigure={master.openConfigure}
@@ -88,9 +94,9 @@ export default function DesignationPage() {
         onRowsPerPageChange={master.setPageSize}
         searchValue={master.searchString}
         onSearch={master.handleSearch}
-        onView={master.handleView}
-        onEdit={master.handleEdit}
-        onDelete={master.setDeleteTarget}
+        onView={master.permissions.allowView ? master.handleView : undefined}
+        onEdit={master.permissions.allowEdit ? master.handleEdit : undefined}
+        onDelete={master.permissions.allowDelete ? master.setDeleteTarget : undefined}
       />
 
       <AddDesignation
@@ -100,7 +106,10 @@ export default function DesignationPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

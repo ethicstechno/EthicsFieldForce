@@ -42,8 +42,8 @@ const DEFAULT_COLUMNS: ColumnDef<ExpenseItem>[] = [
       const cls = lower.includes("approve")
         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
         : lower.includes("reject")
-        ? "bg-red-50 text-red-700 border-red-200"
-        : "bg-amber-50 text-amber-700 border-amber-200";
+          ? "bg-red-50 text-red-700 border-red-200"
+          : "bg-amber-50 text-amber-700 border-amber-200";
       return (
         <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${cls}`}>
           {s}
@@ -67,8 +67,8 @@ export default function ExpensePage() {
   const { user } = useAuth();
   const userId = Number(
     (user as Record<string, unknown> | null)?.userID ??
-      (user as Record<string, unknown> | null)?.userId ??
-      0
+    (user as Record<string, unknown> | null)?.userId ??
+    0
   );
 
   const bounds = useMemo(() => getMonthBoundsIso(), []);
@@ -97,7 +97,7 @@ export default function ExpensePage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     expenseCompanyDropdown(userId)
       .then((res) => {
@@ -113,7 +113,7 @@ export default function ExpensePage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [userId]);
 
   const listService = useCallback(
@@ -190,7 +190,7 @@ export default function ExpensePage() {
       if (res.code === 200) {
         master.showToast(
           res.message ||
-            `Expense(s) ${action === "APPROVE" ? "approved" : "rejected"} successfully.`,
+          `Expense(s) ${action === "APPROVE" ? "approved" : "rejected"} successfully.`,
           "success"
         );
         setApprovalModalOpen(false);
@@ -207,7 +207,7 @@ export default function ExpensePage() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -348,6 +348,8 @@ export default function ExpensePage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
       />
 

@@ -19,9 +19,9 @@ namespace FieldForceWeb.API.Controllers.ProjectMaster
         [AuthorizeAPI]
         [HttpGet]
         [Route(Helpers.APIPrefix + "[controller]/get")]
-        public IActionResult Get()
+        public IActionResult Get([FromQuery] long sourceFormId = 0)
         {
-            var response = _bll.Search("", this.GetClaimsValue(SessionValue.connectionString.ToString()));
+            var response = _bll.Search("", this.GetClaimsValue(SessionValue.connectionString.ToString()), sourceFormId);
             if (response != null) response.CurrentDateTime = Helpers.GetUTCWiseCurrentDatime();
             return Ok(response);
         }
@@ -31,19 +31,14 @@ namespace FieldForceWeb.API.Controllers.ProjectMaster
         [Route(Helpers.APIPrefix + "[controller]/view/{id}")]
         public IActionResult View(decimal id)
         {
-            var listRes = _bll.Search("", this.GetClaimsValue(SessionValue.connectionString.ToString()));
-            if (listRes?.Data is List<MediaLibrary> list)
+            var item = _bll.GetById(id, this.GetClaimsValue(SessionValue.connectionString.ToString()));
+            return Ok(new StatusCode
             {
-                var item = list.FirstOrDefault(x => x.MediaId == (long)id);
-                return Ok(new StatusCode
-                {
-                    Code = item != null ? (int)HttpStatusCode.OK : (int)HttpStatusCode.NotFound,
-                    Data = item,
-                    Message = item != null ? MessageResources.Success : "Media not found.",
-                    CurrentDateTime = Helpers.GetUTCWiseCurrentDatime()
-                });
-            }
-            return Ok(listRes);
+                Code = item != null ? (int)HttpStatusCode.OK : (int)HttpStatusCode.NotFound,
+                Data = item,
+                Message = item != null ? MessageResources.Success : "Media not found.",
+                CurrentDateTime = Helpers.GetUTCWiseCurrentDatime()
+            });
         }
 
         [AuthorizeAPI]
@@ -66,6 +61,19 @@ namespace FieldForceWeb.API.Controllers.ProjectMaster
         public IActionResult Delete([FromBody] PassId model)
         {
             var response = _bll.Delete(
+                model.ID,
+                Convert.ToDecimal(this.GetClaimsValue(SessionValue.UserID.ToString())),
+                this.GetClaimsValue(SessionValue.connectionString.ToString()));
+            if (response != null) response.CurrentDateTime = Helpers.GetUTCWiseCurrentDatime();
+            return Ok(response);
+        }
+
+        [AuthorizeAPI]
+        [HttpPost]
+        [Route(Helpers.APIPrefix + "[controller]/detailsdelete")]
+        public IActionResult DetailsDelete([FromBody] PassId model)
+        {
+            var response = _bll.DetailsDelete(
                 model.ID,
                 Convert.ToDecimal(this.GetClaimsValue(SessionValue.UserID.ToString())),
                 this.GetClaimsValue(SessionValue.connectionString.ToString()));

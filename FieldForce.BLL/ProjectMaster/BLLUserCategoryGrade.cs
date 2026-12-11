@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.Common;
 using FieldForceWeb.Model.ProjectMaster;
 using FieldForceWeb.Repository;
@@ -101,7 +101,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
             }
             return statusCode;
         }
-        public StatusCode Search(string parameterString, string connectionString)
+        public StatusCode Search(string parameterString, string connectionString, long sourceFormId = 0)
         {
             StatusCode statusCode = new StatusCode();
             try
@@ -110,7 +110,7 @@ namespace FieldForceWeb.BLL.ProjectMaster
                 //{
                 //    parameterString = string.Format("CM.UserCategoryGradeName  like '%{0}%'", parameterString);
                 //}
-                var dtUserCategoryGrade = oRP_EmployeeCategoryGrade.Search(parameterString, connectionString);
+                var dtUserCategoryGrade = oRP_EmployeeCategoryGrade.Search(parameterString, connectionString, sourceFormId);
                 if (dtUserCategoryGrade != null)
                 {
                     statusCode.Code = (int)HttpStatusCode.OK;
@@ -143,7 +143,8 @@ namespace FieldForceWeb.BLL.ProjectMaster
             try
             {
                 oRP_EmployeeCategoryGrade = new RP_UserCategoryGrade(context);
-                var dtUserCategoryGrade = oRP_EmployeeCategoryGrade.Search("", connectionString);
+                long effectiveSourceFormId = userCategoryGrade.SourceFormId > 0 ? userCategoryGrade.SourceFormId : 18;
+                var dtUserCategoryGrade = oRP_EmployeeCategoryGrade.Search("", connectionString, effectiveSourceFormId);
                 int count = 0;
                 bool isAddOperation = userCategoryGrade.UserCategoryGradeID == 0;
                 if (dtUserCategoryGrade != null)
@@ -161,33 +162,43 @@ namespace FieldForceWeb.BLL.ProjectMaster
                     }
                 }
                
-                if (userCategoryGrade.UserCategoryGradeDetailInsertUpdateDetail != null && userCategoryGrade.UserCategoryGradeDetailInsertUpdateDetail.Count > 0)
-                {
-                    decimal uCatId = userCategoryGrade.UserCategoryGradeID;
-                    bool active = userCategoryGrade.IsActive;
-                    foreach (var item in userCategoryGrade.UserCategoryGradeDetailInsertUpdateDetail)
+                var details = (userCategoryGrade.UserCategoryGradeDetailInsertUpdateDetail != null &&
+                               userCategoryGrade.UserCategoryGradeDetailInsertUpdateDetail.Count > 0)
+                    ? userCategoryGrade.UserCategoryGradeDetailInsertUpdateDetail
+                    : new List<UserCategoryGradeDetailInsertUpdate>
                     {
-                        item.UserCategoryGradeID = uCatId;
-                        item.IsActive = active;
-                        oRP_EmployeeCategoryGrade.UserCategoryGradeInsertUpdate(item, userCategoryGrade.UserCategoryGradeName, entryUserMasterId, entryVersion, connectionString, isAddOperation);
-                        if (uCatId == 0)
+                        new UserCategoryGradeDetailInsertUpdate
                         {
-                            var dtUserCategoryGrade2 = oRP_EmployeeCategoryGrade.Search("", connectionString);
-                            int count2 = 0;
-                            if (dtUserCategoryGrade2 != null && dtUserCategoryGrade2.Where(x => x.UserCategoryGradeName.ToUpper().Trim() == userCategoryGrade.UserCategoryGradeName.ToUpper().Trim()
-                                                                 && x.UserCategoryGradeID != userCategoryGrade.UserCategoryGradeID).Any())
+                            UserCategoryGradeDetailID = 0,
+                            UserCategoryGradeID = userCategoryGrade.UserCategoryGradeID,
+                            Limit = userCategoryGrade.Limit,
+                            IsActive = userCategoryGrade.IsActive,
+                        }
+                    };
+
+                decimal uCatId = userCategoryGrade.UserCategoryGradeID;
+                bool active = userCategoryGrade.IsActive;
+                foreach (var item in details)
+                {
+                    item.UserCategoryGradeID = uCatId;
+                    item.IsActive = active;
+                    oRP_EmployeeCategoryGrade.UserCategoryGradeInsertUpdate(item, userCategoryGrade.UserCategoryGradeName, entryUserMasterId, entryVersion, connectionString, isAddOperation, effectiveSourceFormId);
+                    if (uCatId == 0)
+                    {
+                        var dtUserCategoryGrade2 = oRP_EmployeeCategoryGrade.Search("", connectionString, effectiveSourceFormId);
+                        if (dtUserCategoryGrade2 != null)
+                        {
+                            var rcrd = dtUserCategoryGrade2.FirstOrDefault(x =>
+                                x.UserCategoryGradeName.ToUpper().Trim() == userCategoryGrade.UserCategoryGradeName.ToUpper().Trim()
+                                && x.UserCategoryGradeID != userCategoryGrade.UserCategoryGradeID);
+                            if (rcrd != null && rcrd.UserCategoryGradeID > 0)
                             {
-                                var rcrd = dtUserCategoryGrade2.Where(x => x.UserCategoryGradeName.ToUpper().Trim() == userCategoryGrade.UserCategoryGradeName.ToUpper().Trim()
-                                                                 && x.UserCategoryGradeID != userCategoryGrade.UserCategoryGradeID).FirstOrDefault();
-                                if (rcrd != null && rcrd.UserCategoryGradeID > 0)
-                                {
-                                    uCatId = rcrd.UserCategoryGradeID;
-                                }
+                                uCatId = rcrd.UserCategoryGradeID;
                             }
                         }
                     }
                 }
-                statusCode.Data = userCategoryGrade.UserCategoryGradeID;
+                statusCode.Data = uCatId;
                 statusCode.Code = (int)HttpStatusCode.OK;
                 statusCode.Message = "UserCategoryGrade save successfully";
             }

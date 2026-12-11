@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Repository.ServiceContracts.ASPAPIController;
 using FieldForceWeb.Repository.Services.ASPAPIController;
 using FieldForceWeb.Repository;
@@ -84,16 +84,26 @@ namespace FieldForceWeb.BLL.ASPAPIController
                             List<QuotationDetails> lstQuotationDetails = new List<QuotationDetails>();
                             long lngQuotationId = Convert.ToInt64(dsresult.Tables[0].Rows[row]["QuotationId"].ToString());
 
-                            if (dsresult.Tables[0].Select("QuotationId = " + lngQuotationId).Any())
+                            if (dsresult.Tables[0].Columns.Contains("QuotationId"))
                             {
-                                DataTable dtQuotDetails = dsresult.Tables[0].Select("QuotationId = " + lngQuotationId).CopyToDataTable();
-                                objQuotation = dtQuotDetails.ConvertToModel<Quotation>();
+                                var headerRows = dsresult.Tables[0].Select("QuotationId = " + lngQuotationId);
+                                if (headerRows.Any())
+                                {
+                                    objQuotation = headerRows.CopyToDataTable().ConvertToModel<Quotation>();
+                                }
                             }
 
-                            if (dsresult.Tables[1].Select("QuotationId = " + lngQuotationId).Any())
+                            if (dsresult.Tables[1].Columns.Contains("QuotationId"))
                             {
-                                DataTable dtQuotDetails = dsresult.Tables[1].Select("QuotationId = " + lngQuotationId).CopyToDataTable();
-                                lstQuotationDetails = dtQuotDetails.ConvertToList<QuotationDetails>();
+                                var detailRows = dsresult.Tables[1].Select("QuotationId = " + lngQuotationId);
+                                if (detailRows.Any())
+                                {
+                                    lstQuotationDetails = detailRows.CopyToDataTable().ConvertToList<QuotationDetails>();
+                                }
+                            }
+                            else if (dsresult.Tables[1].Rows.Count > 0)
+                            {
+                                lstQuotationDetails = dsresult.Tables[1].ConvertToList<QuotationDetails>();
                             }
 
                             objQuotation.QuotationDetails = lstQuotationDetails;
@@ -496,30 +506,41 @@ namespace FieldForceWeb.BLL.ASPAPIController
                             List<QuotationDetails> lstQuotationDetails = new List<QuotationDetails>();
                             long lngQuotationId = Convert.ToInt64(dsresult.Tables[0].Rows[row]["QuotationId"].ToString());
 
-                            if (dsresult.Tables[0].Select("QuotationId = " + lngQuotationId).Any())
+                            if (dsresult.Tables[0].Columns.Contains("QuotationId"))
                             {
-                                DataTable dtQuotDetails = dsresult.Tables[0].Select("QuotationId = " + lngQuotationId).CopyToDataTable();
-                                objQuotation = dtQuotDetails.ConvertToModel<Quotation>();
+                                var headerRows = dsresult.Tables[0].Select("QuotationId = " + lngQuotationId);
+                                if (headerRows.Any())
+                                {
+                                    objQuotation = headerRows.CopyToDataTable().ConvertToModel<Quotation>();
+                                }
                             }
 
-                            if (dsresult.Tables[1].Select("QuotationId = " + lngQuotationId).Any())
+                            if (dsresult.Tables[1].Columns.Contains("QuotationId"))
                             {
-                                DataTable dtQuotDetails = dsresult.Tables[1].Select("QuotationId = " + lngQuotationId).CopyToDataTable();
-                                lstQuotationDetails = dtQuotDetails.ConvertToList<QuotationDetails>();
+                                var detailRows = dsresult.Tables[1].Select("QuotationId = " + lngQuotationId);
+                                if (detailRows.Any())
+                                {
+                                    lstQuotationDetails = detailRows.CopyToDataTable().ConvertToList<QuotationDetails>();
+                                }
+                            }
+                            else if (dsresult.Tables[1].Rows.Count > 0)
+                            {
+                                lstQuotationDetails = dsresult.Tables[1].ConvertToList<QuotationDetails>();
                             }
 
                             objQuotation.QuotationDetails = lstQuotationDetails;
                             lstQuotation.Add(objQuotation);
                         }
                     }
-                    else
+                    else if (dsresult.Tables[0].Rows.Count > 0)
                     {
-                        Quotation objQuotation = new Quotation();
-                        DataTable dtrowQuotation = new DataTable();
-                        dtrowQuotation = dsresult.Tables[0].Clone();
-                        dtrowQuotation.Rows.Add(dsresult.Tables[0].Rows[0]);
-                        objQuotation = dtrowQuotation.ConvertToModel<Quotation>();
-                        objQuotation.QuotationDetails = new List<QuotationDetails>();
+                        DataTable dtrowQuotation = dsresult.Tables[0].Clone();
+                        dtrowQuotation.ImportRow(dsresult.Tables[0].Rows[0]);
+                        Quotation objQuotation = dtrowQuotation.ConvertToModel<Quotation>();
+                        objQuotation.QuotationDetails = dsresult.Tables[0]
+                            .ConvertToList<QuotationDetails>()
+                            .Where(d => d.ProductId > 0)
+                            .ToList();
                         lstQuotation.Add(objQuotation);
                     }
                     statusCode.Code = (int)HttpStatusCode.OK;

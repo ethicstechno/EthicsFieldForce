@@ -26,7 +26,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
- 
+
     -- --------------------------------------------------------------------------
     -- 0. AUTOMATIC DATE RANGE FILTER HANDLING FROM @filterCriteria JSON
     -- --------------------------------------------------------------------------
@@ -36,7 +36,7 @@ BEGIN
         @dateColumnExpr    = 'DM.CreatedDateTime',
         @filterCriteriaOut = @filterCriteria OUTPUT,
         @otherCriteriaOut  = @otherCriteria  OUTPUT;
- 
+
     ------------------------------------------------------------
     -- 1. COMMON QUERY BUILDER
     ------------------------------------------------------------
@@ -47,7 +47,7 @@ BEGIN
         @paging          NVARCHAR(MAX),
         @filterWhitelist NVARCHAR(MAX),
         @sortWhitelist   NVARCHAR(MAX);
- 
+
     ------------------------------------------------------------
     -- COLUMN OVERRIDE (JOIN COLUMNS)
     ------------------------------------------------------------
@@ -60,7 +60,7 @@ BEGIN
         {"fieldName":"Width","tableAlias":"DC"},
         {"fieldName":"Height","tableAlias":"DC"}
     ]';
- 
+
     EXEC dbo.ECSP_BuildListQueryParts
         @formId                  = @formId,
         @userMasterId            = @userMasterId,
@@ -82,7 +82,7 @@ BEGIN
         @paging                  = @paging          OUTPUT,
         @filterWhitelist         = @filterWhitelist OUTPUT,
         @sortWhitelist           = @sortWhitelist   OUTPUT;
- 
+
     ------------------------------------------------------------
     -- FALLBACK SEARCH CONDITION IF CONTROLSETTING NOT CONFIGURED
     ------------------------------------------------------------
@@ -90,24 +90,41 @@ BEGIN
     BEGIN
         SET @searchCondition = N' AND (DM.ComponentTitle LIKE ''%'' + @searchString + ''%'' OR CMT.ComponentTypeName LIKE ''%'' + @searchString + ''%'')';
     END
- 
+
     -- Role-based access condition
     DECLARE @RoleAccessCondition NVARCHAR(MAX) = ISNULL(dbo.ECFN_GetRoleAccessCondition(ISNULL(@userRoleId, 0), 101, 'DM.DashboardComponentId'), N'');
+
+    -- Ensure @pageSize > 0 is honored without being capped to 10 by ECSP_BuildListQueryParts
+    IF ISNULL(@pageIndex, 0) < 1 SET @pageIndex = 1;
+    IF ISNULL(@pageSize, 0) > 0
+    BEGIN
+        DECLARE @offsetRows INT = (@pageIndex - 1) * @pageSize;
+        SET @paging = N' OFFSET ' + CAST(@offsetRows AS NVARCHAR(20)) + N' ROWS FETCH NEXT ' + CAST(@pageSize AS NVARCHAR(20)) + N' ROWS ONLY';
+    END
+    ELSE
+    BEGIN
+        SET @paging = N'';
+    END
+
+    IF ISNULL(LTRIM(RTRIM(@sortBy)), N'') = N''
+    BEGIN
+        SET @orderBy = N' ORDER BY DM.DashboardComponentId DESC';
+    END
 
     ------------------------------------------------------------
     -- 3. WHERE CLAUSE
     ------------------------------------------------------------
     DECLARE @where NVARCHAR(MAX) =
-        N' WHERE DM.IsDeleted = 0 and (@formId IS NULL OR @formId = 0 or @formId=181 OR Isnull(DC.FormId,0) = @formId)'
+        N' WHERE DM.IsDeleted = 0 AND (@formId IS NULL OR @formId = 0 OR @formId = 181 OR DC.FormId = @formId)'
         + ISNULL(@searchCondition, '')
         + ISNULL(@filterWhere, '')
         + @RoleAccessCondition;
- 
+
     ------------------------------------------------------------
     -- 4. PARAMS
     ------------------------------------------------------------
     DECLARE @params NVARCHAR(MAX) = N'@searchString VARCHAR(MAX), @formId INT';
- 
+
     ------------------------------------------------------------
     -- 5. COUNT QUERY
     ------------------------------------------------------------
@@ -116,13 +133,25 @@ BEGIN
           FROM DashboardComponent DM
           LEFT JOIN ComponentType CMT
             ON CMT.ComponentTypeId = DM.ComponentTypeId
-          LEFT JOIN DashboardConfiguration DC
-            ON DC.DashboardComponentId = DM.DashboardComponentId
-           AND DC.IsDeleted = 0'
+          OUTER APPLY (
+              SELECT TOP 1
+                  DC1.FormId,
+                  DC1.DashboardConfigurationId,
+                  DC1.PlacementRowIndex,
+                  DC1.PlacementColumnIndex,
+                  DC1.DisplayOrder,
+                  DC1.Width,
+                  DC1.Height
+              FROM DashboardConfiguration DC1
+              WHERE DC1.DashboardComponentId = DM.DashboardComponentId
+                AND DC1.IsDeleted = 0
+                AND (@formId IS NULL OR @formId = 0 OR @formId = 181 OR DC1.FormId = @formId)
+              ORDER BY DC1.DisplayOrder ASC, DC1.DashboardConfigurationId ASC
+          ) DC'
         + @where;
- 
+
     EXEC sp_executesql @countSql, @params, @searchString, @formId;
- 
+
     ------------------------------------------------------------
     -- 6. DATA QUERY
     ------------------------------------------------------------
@@ -151,16 +180,29 @@ BEGIN
             DC.Width,
             DC.Height
           FROM DashboardComponent DM
-          INNER JOIN ComponentType CMT
+          LEFT JOIN ComponentType CMT
             ON CMT.ComponentTypeId = DM.ComponentTypeId
-          LEFT JOIN DashboardConfiguration DC
-            ON DC.DashboardComponentId = DM.DashboardComponentId 
-           AND DC.IsDeleted = 0 AND DM.IsActive = 1 AND DC.FormId = @formId' 
+          OUTER APPLY (
+              SELECT TOP 1
+                  DC1.FormId,
+                  DC1.DashboardConfigurationId,
+                  DC1.PlacementRowIndex,
+                  DC1.PlacementColumnIndex,
+                  DC1.DisplayOrder,
+                  DC1.Width,
+                  DC1.Height
+              FROM DashboardConfiguration DC1
+              WHERE DC1.DashboardComponentId = DM.DashboardComponentId
+                AND DC1.IsDeleted = 0
+                AND (@formId IS NULL OR @formId = 0 OR @formId = 181 OR DC1.FormId = @formId)
+              ORDER BY DC1.DisplayOrder ASC, DC1.DashboardConfigurationId ASC
+          ) DC'
         + @where
         + @orderBy
         + @paging;
- 
+
     EXEC sp_executesql @dataSql, @params, @searchString, @formId;
- 
+
     SET NOCOUNT OFF;
 END
+GO

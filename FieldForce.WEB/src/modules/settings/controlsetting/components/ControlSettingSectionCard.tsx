@@ -6,6 +6,7 @@ import {
   faChevronRight,
   faFolder,
   faGripVertical,
+  faPenToSquare,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import type { ControlSettingItem } from "../../usecontrolsettings/types/ControlSetting.types";
@@ -19,6 +20,7 @@ interface ControlSettingSectionCardProps {
   onToggleCollapse: () => void;
   onMoveRow: (row: ControlSettingItem, dir: -1 | 1) => void;
   onUpdateRow: (row: ControlSettingItem, patch: Partial<ControlSettingItem>) => void;
+  onEditUdf: (row: ControlSettingItem) => void;
   onDeleteUdf: (row: ControlSettingItem) => void;
 }
 
@@ -30,6 +32,7 @@ export default function ControlSettingSectionCard({
   onToggleCollapse,
   onMoveRow,
   onUpdateRow,
+  onEditUdf,
   onDeleteUdf,
 }: ControlSettingSectionCardProps) {
   return (
@@ -188,16 +191,26 @@ export default function ControlSettingSectionCard({
                         onChange={(v) => onUpdateRow(row, { isMandatory: v })}
                       />
                     </td>
-                    <td className="px-3 py-2 text-center text-secondary-sub">
+                    <td className="px-3 py-2 text-center text-secondary-sub whitespace-nowrap">
                       {row.isUserDefinedField && row.controlSettingClientId ? (
-                        <button
-                          type="button"
-                          onClick={() => onDeleteUdf(row)}
-                          className="p-1.5 rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
-                          title="Delete UDF"
-                        >
-                          <FontAwesomeIcon icon={faTrash} />
-                        </button>
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onEditUdf(row)}
+                            className="p-1.5 rounded text-primary hover:bg-primary/10"
+                            title="Edit UDF"
+                          >
+                            <FontAwesomeIcon icon={faPenToSquare} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteUdf(row)}
+                            className="p-1.5 rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
+                            title="Delete UDF"
+                          >
+                            <FontAwesomeIcon icon={faTrash} />
+                          </button>
+                        </div>
                       ) : (
                         <span>-</span>
                       )}

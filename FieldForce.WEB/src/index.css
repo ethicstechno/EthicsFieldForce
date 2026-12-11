@@ -4,6 +4,88 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-primary-light: 230 247 243;
+  --color-secondary: 31 31 31;
+  --color-secondary-sub: 92 92 92;
+  --color-secondary-body: 55 65 81;
+  --color-secondary-hint: 148 163 184;
+  --color-secondary-input: 15 23 42;
+  --color-secondary-ph: 156 163 175;
+  --color-surface: 255 255 255;
+  --color-surface-hover: 248 250 252;
+  --color-surface-page: 232 240 239;
+  --color-line: 226 232 240;
+  --color-line-otp: 209 213 219;
+
+  --badge1-bg: 234 246 254;
+  --badge1-text: 46 168 250;
+  --badge1-border: 216 239 255;
+  --badge2-bg: 237 241 255;
+  --badge2-text: 99 102 241;
+  --badge2-border: 220 227 255;
+  --badge3-bg: 244 241 254;
+  --badge3-text: 139 92 246;
+  --badge3-border: 235 229 254;
+  --badge4-bg: 232 250 241;
+  --badge4-text: 16 185 129;
+  --badge4-border: 209 247 226;
+  --badge5-bg: 254 251 241;
+  --badge5-text: 245 158 11;
+  --badge5-border: 253 241 211;
+  --badge6-bg: 254 246 246;
+  --badge6-text: 239 68 68;
+  --badge6-border: 253 226 226;
+  --badge7-bg: 233 251 247;
+  --badge7-text: 20 184 166;
+  --badge7-border: 211 247 240;
+  --badge8-bg: 255 251 245;
+  --badge8-text: 249 115 22;
+  --badge8-border: 254 234 212;
+}
+
+html.dark {
+  color-scheme: dark;
+  --color-primary-light: 30 41 59;
+  --color-secondary: 241 245 249;
+  --color-secondary-sub: 148 163 184;
+  --color-secondary-body: 203 213 225;
+  --color-secondary-hint: 100 116 139;
+  --color-secondary-input: 248 250 252;
+  --color-secondary-ph: 100 116 139;
+  --color-surface: 15 23 42;
+  --color-surface-hover: 30 41 59;
+  --color-surface-page: 6 10 18;
+  --color-line: 51 65 85;
+  --color-line-otp: 71 85 105;
+
+  --badge1-bg: 14 165 233 / 0.16;
+  --badge1-text: 56 189 248;
+  --badge1-border: 14 165 233 / 0.32;
+  --badge2-bg: 99 102 241 / 0.18;
+  --badge2-text: 165 180 252;
+  --badge2-border: 99 102 241 / 0.35;
+  --badge3-bg: 139 92 246 / 0.18;
+  --badge3-text: 196 181 253;
+  --badge3-border: 139 92 246 / 0.35;
+  --badge4-bg: 16 185 129 / 0.16;
+  --badge4-text: 52 211 153;
+  --badge4-border: 16 185 129 / 0.32;
+  --badge5-bg: 245 158 11 / 0.16;
+  --badge5-text: 251 191 36;
+  --badge5-border: 245 158 11 / 0.32;
+  --badge6-bg: 239 68 68 / 0.16;
+  --badge6-text: 248 113 113;
+  --badge6-border: 239 68 68 / 0.32;
+  --badge7-bg: 20 184 166 / 0.16;
+  --badge7-text: 45 212 191;
+  --badge7-border: 20 184 166 / 0.32;
+  --badge8-bg: 249 115 22 / 0.16;
+  --color-badge8-text: 251 146 60;
+  --badge8-text: 251 146 60;
+  --badge8-border: 249 115 22 / 0.32;
+}
+
 *,
 *::before,
 *::after {
@@ -26,6 +108,36 @@ body {
 
 html.dark body {
   background: #060a12 !important;
+  color: #f1f5f9;
+}
+
+html.dark .text-primary {
+  color: rgb(96 165 250 / var(--tw-text-opacity, 1));
+}
+
+html.dark .hover\:text-primary:hover {
+  color: rgb(96 165 250 / var(--tw-text-opacity, 1));
+}
+
+html.dark .border-primary {
+  border-color: rgb(59 130 246 / var(--tw-border-opacity, 1));
+}
+
+html.dark .leaflet-popup-content-wrapper,
+html.dark .leaflet-popup-tip {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+}
+
+html.dark .leaflet-bar a {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+html.dark .leaflet-bar a:hover {
+  background-color: #1e293b;
 }
 
 .auth-input:focus {
@@ -58,15 +170,127 @@ html.dark ::-webkit-scrollbar-thumb {
   background-color: #334155;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes slideInRight {
   from {
-    transform: translateX(100%);
+    opacity: 0.75;
+    transform: translate3d(100%, 0, 0);
   }
   to {
-    transform: translateX(0);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0.75;
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUpSheet {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
 .animate-slide-in-right {
-  animation: slideInRight 0.22s ease-out forwards;
+  animation: slideInRight 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.15s ease-out forwards;
+}
+
+.animate-page-enter {
+  animation: pageEnter 0.14s ease-out forwards;
+}
+
+.animate-slide-up-sheet {
+  animation: slideUpSheet 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-in-right,
+  .animate-slide-in-left,
+  .animate-fade-in,
+  .animate-page-enter,
+  .animate-slide-up-sheet,
+  .animate-scale-in {
+    animation: none !important;
+  }
+  button:not(:disabled):active {
+    transform: none !important;
+  }
 }

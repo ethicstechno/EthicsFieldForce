@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { ToastMessage } from "../components/Toast";
 import { useAuth } from "./useAuth";
@@ -25,7 +25,7 @@ function findMenuByFormIdOrPath(
   const target = pathname.toLowerCase().trim();
   for (const item of items) {
     if (!item.children || item.children.length === 0) {
-      if ((formId > 0 && Number(item.formId) === formId) || resolveMenuPath(item).toLowerCase() === target) {
+      if ((formId > 0 && Number(item.formId) === formId) || resolveMenuPath(item).split("?")[0].toLowerCase() === target) {
         return item;
       }
     }
@@ -39,7 +39,7 @@ function findMenuByFormIdOrPath(
 
 export function useMasterPage<T extends Record<string, unknown>>(config: UseMasterPageConfig<T>) {
   const { user } = useAuth();
-  const { menuItems } = useMenu();
+  const { menuItems, menusLoaded } = useMenu();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -62,14 +62,15 @@ export function useMasterPage<T extends Record<string, unknown>>(config: UseMast
   const resolvedTitle = matchedMenu?.menuText?.trim() || config.defaultTitle;
 
   const permissions = useMemo(() => {
+    const fallback = !menusLoaded;
     return {
-      allowAdd: matchedMenu?.allowAdd ?? true,
-      allowView: matchedMenu?.allowView ?? true,
-      allowEdit: matchedMenu?.allowEdit ?? true,
-      allowDelete: matchedMenu?.allowDelete ?? true,
-      allowPrint: matchedMenu?.allowPrint ?? true,
+      allowAdd: matchedMenu ? matchedMenu.allowAdd !== false : fallback,
+      allowView: matchedMenu ? matchedMenu.allowView !== false : fallback,
+      allowEdit: matchedMenu ? matchedMenu.allowEdit !== false : fallback,
+      allowDelete: matchedMenu ? matchedMenu.allowDelete !== false : fallback,
+      allowPrint: matchedMenu ? matchedMenu.allowPrint !== false : fallback,
     };
-  }, [matchedMenu]);
+  }, [matchedMenu, menusLoaded]);
 
   const { settings: listSettings, refreshSettings: refreshListSettings } = useControlSettings(
     resolvedFormId,
@@ -142,13 +143,14 @@ export function useMasterPage<T extends Record<string, unknown>>(config: UseMast
     void fetchList();
   }, [fetchList]);
 
+  const deferredSearch = useDeferredValue(searchString);
   const filteredData = useMemo(() => {
-    const q = searchString.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     if (!q) return allData;
     return allData.filter((row) =>
       Object.values(row).some((val) => String(val ?? "").toLowerCase().includes(q))
     );
-  }, [allData, searchString]);
+  }, [allData, deferredSearch]);
 
   const pagedData = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -284,6 +286,7 @@ export function useMasterPage<T extends Record<string, unknown>>(config: UseMast
     handleAdd,
     handleEdit,
     handleView,
+    switchToEdit: () => setIsViewMode(false),
     handleCloseDrawer,
     handleSaveSuccess,
     handleSaveError,

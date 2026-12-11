@@ -1,8 +1,9 @@
 import { apiRequest } from "../../../../api/httpClient";
 import type { InquiryRequest } from "../types/Inquiry.types";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 function fmtDate(d: Date): string {
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function getDateBounds() {
@@ -14,28 +15,28 @@ function getDateBounds() {
   };
 }
 
-export const inquiryList = (userId = 0) => {
-  const { today, firstOfMonth } = getDateBounds();
-  return apiRequest<unknown>("/api/Inquiry/GetEntryInquiryList", {
+export const inquiryList = (userId = 0, sourceFormId = 0) => {
+  const { today } = getDateBounds();
+  return apiRequest<unknown>(API_ENDPOINTS.INQUIRY_LIST, {
     method: "POST",
-    body: { userId, fromDate: firstOfMonth, toDate: today },
+    body: { userId, fromDate: "2024-01-01", toDate: today, sourceFormId },
   });
 }
 
 export const inquiryGetById = (id: number, userId = 0) =>
-  apiRequest<unknown>("/api/Inquiry/InquiryDetailsGet", {
+  apiRequest<unknown>(API_ENDPOINTS.INQUIRY_DETAILS, {
     method: "POST",
     body: { inquiryId: id, userId, parameterString: "" },
   });
 
 export const inquiryInsertUpdate = (payload: InquiryRequest) =>
-  apiRequest<unknown>("/api/Inquiry/InquiryInsertUpdate", {
+  apiRequest<unknown>(API_ENDPOINTS.INQUIRY_SAVE, {
     method: "POST",
     body: payload,
   });
 
 export const inquiryDelete = (id: number, userId = 0) =>
-  apiRequest<unknown>("/api/Inquiry/InquiryDelete", {
+  apiRequest<unknown>(API_ENDPOINTS.INQUIRY_DELETE, {
     method: "POST",
     body: { inquiryId: id, userId },
   });

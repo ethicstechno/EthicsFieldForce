@@ -17,24 +17,28 @@ interface AddTripProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
 }
 
-const DEFAULT_FORM: Record<string, unknown> = {"tripId":0,"vehicleTypeName":""};
+const DEFAULT_FORM: Record<string, unknown> = { "tripId": 0, "vehicleTypeName": "" };
 
-const FALLBACK_FIELDS: FieldDefinition[] = [{"name":"vehicleTypeName","label":"Vehicle Type","type":"text"}];
+const FALLBACK_FIELDS: FieldDefinition[] = [{ "name": "vehicleTypeName", "label": "Vehicle Type", "type": "text" }];
 
 export default function AddTrip({
   isOpen,
   onClose,
   recordIdToEdit,
   selectedRow = null,
-  
+
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
 }: AddTripProps) {
-    const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
+  const [formData, setFormData] = useState<Record<string, unknown>>(DEFAULT_FORM);
   const loading = false;
   const saving = false;
 
@@ -73,6 +77,9 @@ export default function AddTrip({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -105,7 +112,7 @@ export default function AddTrip({
           Loading...
         </div>
       ) : (
-        <form id="add-trip-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-trip-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout
               settings={addSettings}

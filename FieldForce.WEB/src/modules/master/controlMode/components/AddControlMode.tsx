@@ -6,7 +6,7 @@ import DynamicFormField, { type FieldDefinition } from "../../../../common/compo
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
-import { buildUdfSqlPayload } from "../../../../common/utils/udfValueConvert";
+import { buildUdfSqlPayload, loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import { useAuth } from "../../../../common/hooks/useAuth";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
@@ -20,12 +20,15 @@ interface AddControlModeProps {
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
-const DEFAULT_FORM: Record<string, unknown> = {"controlModeID":0,"controlModeName":"","isActive":true};
+const DEFAULT_FORM: Record<string, unknown> = { "controlModeID": 0, "controlModeName": "", "isActive": true };
 
-const FALLBACK_FIELDS: FieldDefinition[] = [{"name":"controlModeName","label":"Control Mode Name","type":"text","required":true},{"name":"isActive","label":"Status","type":"checkbox"}];
+const FALLBACK_FIELDS: FieldDefinition[] = [{ "name": "controlModeName", "label": "Control Mode Name", "type": "text", "required": true }, { "name": "isActive", "label": "Status", "type": "checkbox" }];
 
 export default function AddControlMode({
   isOpen,
@@ -35,7 +38,10 @@ export default function AddControlMode({
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 9,
 }: AddControlModeProps) {
   const { user } = useAuth();
   const userId = Number((user as Record<string, unknown> | null)?.userID ?? (user as Record<string, unknown> | null)?.userId ?? 0);
@@ -55,24 +61,32 @@ export default function AddControlMode({
       setFormData({ ...selectedRow });
     }
     setLoading(true);
-    controlModeGetById(recordIdToEdit)
-      .then((res) => {
+    Promise.all([
+      controlModeGetById(recordIdToEdit),
+      loadHeaderUdfValues({
+        tableName: "ControlModeMaster",
+        keyColumnName: "ControlModeMasterId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (Array.isArray(res) && res.length > 0 && typeof res[0] === "object" && res[0] !== null) {
-          setFormData({ ...(res[0] as Record<string, unknown>) });
+          setFormData({ ...(res[0] as Record<string, unknown>), ...udfValues });
         } else if (res && typeof res === "object" && "data" in res) {
           const payload = (res as { data?: unknown }).data;
           if (payload && typeof payload === "object") {
-            setFormData({ ...(payload as Record<string, unknown>) });
+            setFormData({ ...(payload as Record<string, unknown>), ...udfValues });
           }
         } else if (res && typeof res === "object") {
-          setFormData({ ...(res as Record<string, unknown>) });
+          setFormData({ ...(res as Record<string, unknown>), ...udfValues });
         }
       })
       .catch(() => {
         if (!selectedRow) onSaveError("Failed to load Control Mode details");
       })
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, selectedRow, onSaveError]);
+  }, [isOpen, recordIdToEdit, selectedRow, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -91,15 +105,39 @@ export default function AddControlMode({
     setSaving(true);
     try {
       const udfPayload = buildUdfSqlPayload(addSettings, formData);
-      const submitBody = udfPayload.hasUdf ? { ...formData, ...udfPayload, userId } : { ...formData, userId };
+      const effectiveSourceFormId = sourceFormId > 0 ? sourceFormId : 9;
+      const submitBody = udfPayload.hasUdf
+        ? { ...formData, ...udfPayload, userId, sourceFormId: effectiveSourceFormId }
+        : { ...formData, userId, sourceFormId: effectiveSourceFormId };
       const raw = await controlModeInsertUpdate(submitBody);
       const res = (raw && typeof raw === "object" ? raw : {}) as {
         code?: number;
         message?: string;
         success?: boolean;
         returnMessage?: string;
+        data?: unknown;
       };
       if (res.code === 200 || res.success === true) {
+        const savedId = Number(
+          (res.data && typeof res.data === "object"
+            ? (res.data as Record<string, unknown>).controlModeID ??
+            (res.data as Record<string, unknown>).controlModeMasterId
+            : res.data) ??
+          formData.controlModeID ??
+          formData.controlModeMasterId ??
+          recordIdToEdit ??
+          0
+        );
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "ControlModeMaster",
+            keyColumnName: "ControlModeMasterId",
+            keyId: savedId,
+            settings: addSettings,
+            formData,
+            userId,
+          });
+        }
         onSaveSuccess(res.message || res.returnMessage || "Control Mode saved successfully");
       } else {
         onSaveError(res.message || res.returnMessage || "Failed to save Control Mode");
@@ -115,6 +153,9 @@ export default function AddControlMode({
 
   return (
     <OffCanvas
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -147,7 +188,7 @@ export default function AddControlMode({
           Loading...
         </div>
       ) : (
-        <form id="add-controlMode-form" onSubmit={handleSubmit} className="space-y-4">
+        <form id="add-controlMode-form" onSubmit={handleSubmit} className="space-y-2">
           {addSettings.length > 0 ? (
             <DynamicFormLayout
               settings={addSettings}

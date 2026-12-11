@@ -1,11 +1,13 @@
 import { apiRequest } from "../../../../api/httpClient";
-import { API_CONFIG } from "../../../../common/config/api.config";
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 import type { ApiStatusResponse } from "../../../../api/services/authService";
 
-const BASE = `${API_CONFIG.apiPrefix}/Country`;
+const BASE = API_ENDPOINTS.MASTER_COUNTRY;
 
-export const countryList = () =>
-  apiRequest<ApiStatusResponse<unknown[]>>(`${BASE}/get`);
+export const countryList = (sourceFormId = 0) =>
+  apiRequest<ApiStatusResponse<unknown[]>>(
+    `${BASE}/get${sourceFormId > 0 ? `?sourceFormId=${sourceFormId}` : ""}`
+  );
 
 export const countryGetById = (id: number) =>
   apiRequest<ApiStatusResponse<Record<string, unknown>>>(`${BASE}/view/${id}`);

@@ -1,27 +1,32 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSave, faSpinner } from "@fortawesome/free-solid-svg-icons";
-import OffCanvas from "../../../../common/components/OffCanvas";
+import FormPageLayout from "../../../../common/components/forms/FormPageLayout";
 import DynamicFormField, { type FieldDefinition } from "../../../../common/components/forms/DynamicFormField";
 import DynamicFormLayout from "../../../../common/components/forms/DynamicFormLayout";
 import FormAccordionSection from "../../../../common/components/forms/FormAccordionSection";
 import { validateUdfForm } from "../../../../common/utils/udfValidationUtils";
-import { buildUdfSqlPayload } from "../../../../common/utils/udfValueConvert";
+import { buildUdfSqlPayload, loadHeaderUdfValues, saveHeaderUdfValues } from "../../../../common/utils/udfValueConvert";
+import { calculateDistanceKM } from "../../../../common/utils/geoDistance";
 import { useTransactionUdfFormulas } from "../../../../common/hooks/useTransactionUdfFormulas";
 import { useAuth } from "../../../../common/hooks/useAuth";
 import { apiRequest } from "../../../../api/httpClient";
 import type { ControlSettingItem } from "../../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
-import { visitGetById, visitInsertUpdate } from "../services/VisitService";
+import { getLastSyncLocation } from "../../attendance/services/AttendanceService";
+import { getVisitFromPlace, visitGetById, visitInsertUpdate } from "../services/VisitService";
 
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 interface AddVisitProps {
   isOpen: boolean;
   onClose: () => void;
   recordIdToEdit: number | null;
   selectedRow?: Record<string, unknown> | null;
+  initialData?: Record<string, unknown> | null;
   onSaveSuccess: (message: string) => void;
   onSaveError: (message: string) => void;
   isViewMode?: boolean;
+  canEdit?: boolean;
+  onSwitchToEdit?: () => void;
   addSettings?: ControlSettingItem[];
+  sourceFormId?: number;
 }
 
 const getCurrentTimeHHMM = () => {
@@ -53,6 +58,7 @@ const DEFAULT_FORM: Record<string, unknown> = {
   visitDate: "",
   remarks: "",
   tripId: 0,
+  dayLogId: 0,
   previousVisitId: 0,
   mapKM: 0,
   latitude: 0,
@@ -60,17 +66,21 @@ const DEFAULT_FORM: Record<string, unknown> = {
   location: "",
 };
 
-const FALLBACK_FIELDS: FieldDefinition[] = [{"name":"accountName","label":"Party / Account","type":"text","required":true},{"name":"visitDate","label":"Visit Date","type":"text"},{"name":"remarks","label":"Remarks","type":"textarea"}];
+const FALLBACK_FIELDS: FieldDefinition[] = [{ "name": "accountName", "label": "Party / Account", "type": "text", "required": true }, { "name": "visitDate", "label": "Visit Date", "type": "text" }, { "name": "remarks", "label": "Remarks", "type": "textarea" }];
 
 export default function AddVisit({
   isOpen,
   onClose,
   recordIdToEdit,
   selectedRow = null,
+  initialData = null,
   onSaveSuccess,
   onSaveError,
   isViewMode = false,
+  canEdit = false,
+  onSwitchToEdit,
   addSettings = [],
+  sourceFormId = 205,
 }: AddVisitProps) {
   const { user } = useAuth();
   const userId = Number((user as Record<string, unknown> | null)?.userID ?? (user as Record<string, unknown> | null)?.userId ?? 0);
@@ -87,18 +97,59 @@ export default function AddVisit({
       const nowTime = getCurrentTimeHHMM();
       setFormData({
         ...DEFAULT_FORM,
+        ...(initialData ?? {}),
         startTime: nowTime,
         endTime: nowTime,
       });
       if (typeof navigator !== "undefined" && navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
-          (pos) => {
+          async (pos) => {
             const lat = Number(pos.coords.latitude.toFixed(6));
             const lng = Number(pos.coords.longitude.toFixed(6));
+            let prevLat = Number(initialData?.fromPlaceLatitude ?? 0);
+            let prevLng = Number(initialData?.fromPlaceLongitude ?? 0);
+            let activeTripId = Number(initialData?.tripId ?? 0);
+            let activeDayLogId = Number(initialData?.dayLogId ?? 0);
+            let prevVisitId = Number(initialData?.previousVisitId ?? 0);
+
+            if (userId > 0 && ((!activeTripId && !activeDayLogId) || !prevLat || !prevLng)) {
+              try {
+                const fromRes = await getVisitFromPlace(userId);
+                const fromInfo = Array.isArray(fromRes) && fromRes.length > 0 ? fromRes[0] : null;
+                if (fromInfo) {
+                  activeTripId = activeTripId || Number(fromInfo.tripId ?? 0);
+                  activeDayLogId = activeDayLogId || Number(fromInfo.dayLogId ?? 0);
+                  prevVisitId = prevVisitId || Number(fromInfo.previousVisitId ?? 0);
+                  prevLat = prevLat || Number(fromInfo.fromPlaceLatitude ?? fromInfo.tripFromPlaceLatitude ?? 0);
+                  prevLng = prevLng || Number(fromInfo.fromPlaceLongitude ?? fromInfo.tripFromPlaceLongitude ?? 0);
+                }
+              } catch {
+                // Fallback to last sync location below
+              }
+            }
+
+            if (userId > 0 && ((!activeTripId && !activeDayLogId) || !prevLat || !prevLng)) {
+              try {
+                const syncRes = await getLastSyncLocation(userId);
+                const info = Array.isArray(syncRes) && syncRes.length > 0 ? syncRes[0] : null;
+                if (info) {
+                  prevLat = prevLat || Number(info.lastSyncLatitude ?? 0);
+                  prevLng = prevLng || Number(info.lastSyncLongitude ?? 0);
+                  activeTripId = activeTripId || Number(info.tripId ?? 0);
+                }
+              } catch {
+                // Ignore if last sync unavailable
+              }
+            }
+            const mapKM = calculateDistanceKM(prevLat, prevLng, lat, lng);
             setFormData((prev) => ({
               ...prev,
               latitude: prev.latitude || lat,
               longitude: prev.longitude || lng,
+              tripId: Number(prev.tripId || activeTripId || 0),
+              dayLogId: Number(prev.dayLogId || activeDayLogId || 0),
+              previousVisitId: Number(prev.previousVisitId || prevVisitId || 0),
+              mapKM: Number(prev.mapKM || mapKM),
               location: prev.location || `${lat}, ${lng}`,
             }));
           },
@@ -114,24 +165,32 @@ export default function AddVisit({
       setFormData({ ...selectedRow });
     }
     setLoading(true);
-    visitGetById(recordIdToEdit, userId)
-      .then((res) => {
+    Promise.all([
+      visitGetById(recordIdToEdit, userId),
+      loadHeaderUdfValues({
+        tableName: "tblVisit",
+        keyColumnName: "VisitId",
+        keyId: recordIdToEdit,
+        settings: addSettings,
+      }),
+    ])
+      .then(([res, udfValues]) => {
         if (Array.isArray(res) && res.length > 0 && typeof res[0] === "object" && res[0] !== null) {
-          setFormData({ ...(res[0] as Record<string, unknown>) });
+          setFormData({ ...(res[0] as Record<string, unknown>), ...udfValues });
         } else if (res && typeof res === "object" && "data" in res) {
           const payload = (res as { data?: unknown }).data;
           if (payload && typeof payload === "object") {
-            setFormData({ ...(payload as Record<string, unknown>) });
+            setFormData({ ...(payload as Record<string, unknown>), ...udfValues });
           }
         } else if (res && typeof res === "object") {
-          setFormData({ ...(res as Record<string, unknown>) });
+          setFormData({ ...(res as Record<string, unknown>), ...udfValues });
         }
       })
       .catch(() => {
         if (!selectedRow) onSaveError("Failed to load Visit Management details");
       })
       .finally(() => setLoading(false));
-  }, [isOpen, recordIdToEdit, selectedRow, userId, onSaveError]);
+  }, [isOpen, recordIdToEdit, selectedRow, initialData, userId, addSettings, onSaveError]);
 
   const handleFieldChange = (name: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -150,7 +209,7 @@ export default function AddVisit({
       if (partyCacheRef.current) {
         applyPartyDetails(partyCacheRef.current);
       } else {
-        void apiRequest<Record<string, unknown>[]>("/api/AccountMaster/GetPartyDealerList", {
+        void apiRequest<Record<string, unknown>[]>(API_ENDPOINTS.PARTY_DEALER_LIST, {
           method: "POST",
           body: { userId },
         }).then((res) => {
@@ -209,6 +268,7 @@ export default function AddVisit({
         modeOfCommunication: toNum(formData.modeOfCommunication),
         visitStatus: toNum(formData.visitStatus),
         tripId: toNum(formData.tripId),
+        dayLogId: toNum(formData.dayLogId),
         previousVisitId: toNum(formData.previousVisitId),
         mapKM: toNum(formData.mapKM),
         latitude: toNum(formData.latitude),
@@ -216,6 +276,7 @@ export default function AddVisit({
         nextVisitDateTime,
         remakrs: formData.remarks ?? formData.remakrs ?? "",
         remarks: formData.remarks ?? formData.remakrs ?? "",
+        sourceFormId: sourceFormId > 0 ? sourceFormId : 205,
       };
       const udfPayload = buildUdfSqlPayload(addSettings, normalizedForm);
       const submitBody = udfPayload.hasUdf ? { ...normalizedForm, ...udfPayload, userId } : { ...normalizedForm, userId };
@@ -225,8 +286,29 @@ export default function AddVisit({
         message?: string;
         success?: boolean;
         returnMessage?: string;
+        visitId?: number;
+        data?: unknown;
       };
       if (res.code === 200 || res.success === true) {
+        const savedId = Number(
+          res.visitId ??
+            (res.data && typeof res.data === "object"
+              ? (res.data as Record<string, unknown>).visitId
+              : res.data) ??
+            normalizedForm.visitId ??
+            recordIdToEdit ??
+            0
+        );
+        if (savedId > 0) {
+          await saveHeaderUdfValues({
+            tableName: "tblVisit",
+            keyColumnName: "VisitId",
+            keyId: savedId,
+            settings: addSettings,
+            formData: normalizedForm,
+            userId,
+          });
+        }
         onSaveSuccess(res.message || res.returnMessage || "Visit Management saved successfully");
       } else {
         onSaveError(res.message || res.returnMessage || "Failed to save Visit Management");
@@ -238,65 +320,42 @@ export default function AddVisit({
     }
   };
 
-  const title = isViewMode ? "View Visit Management" : recordIdToEdit ? "Edit Visit Management" : "Add Visit Management";
+  const title = isViewMode ? "View Visit" : recordIdToEdit ? "Edit Visit" : "Add Visit";
 
   return (
-    <OffCanvas
+    <FormPageLayout
       isOpen={isOpen}
-      onClose={onClose}
       title={title}
-      footer={
-        <>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-lg border border-line dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700"
-          >
-            {isViewMode ? "Close" : "Cancel"}
-          </button>
-          {!isViewMode && true && (
-            <button
-              type="submit"
-              form="add-visit-form"
-              disabled={saving || loading}
-              className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
-            >
-              <FontAwesomeIcon icon={saving ? faSpinner : faSave} spin={saving} />
-              <span>{saving ? "Saving..." : "Save"}</span>
-            </button>
-          )}
-        </>
-      }
+      onClose={onClose}
+      formId="add-visit-form"
+      isViewMode={isViewMode}
+      canEdit={canEdit}
+      onEdit={onSwitchToEdit}
+      loading={loading}
+      saving={saving}
     >
-      {loading ? (
-        <div className="py-10 text-center text-xs text-secondary-sub">
-          <FontAwesomeIcon icon={faSpinner} spin className="mr-2 text-primary" />
-          Loading...
-        </div>
-      ) : (
-        <form id="add-visit-form" onSubmit={handleSubmit} className="space-y-4">
-          {addSettings.length > 0 ? (
-            <DynamicFormLayout
-              settings={addSettings}
-              formData={formData}
-              isViewMode={isViewMode}
-              onChange={handleFieldChange}
-            />
-          ) : (
-            <FormAccordionSection title="General Information" defaultOpen={true}>
-              {FALLBACK_FIELDS.map((field) => (
-                <DynamicFormField
-                  key={field.name}
-                  field={field}
-                  value={formData[field.name]}
-                  disabled={isViewMode}
-                  onChange={handleFieldChange}
-                />
-              ))}
-            </FormAccordionSection>
-          )}
-        </form>
-      )}
-    </OffCanvas>
+      <form id="add-visit-form" onSubmit={handleSubmit} className="space-y-2">
+        {addSettings.length > 0 ? (
+          <DynamicFormLayout
+            settings={addSettings}
+            formData={formData}
+            isViewMode={isViewMode}
+            onChange={handleFieldChange}
+          />
+        ) : (
+          <FormAccordionSection title="General Information" defaultOpen={true}>
+            {FALLBACK_FIELDS.map((field) => (
+              <DynamicFormField
+                key={field.name}
+                field={field}
+                value={formData[field.name]}
+                disabled={isViewMode}
+                onChange={handleFieldChange}
+              />
+            ))}
+          </FormAccordionSection>
+        )}
+      </form>
+    </FormPageLayout>
   );
 }

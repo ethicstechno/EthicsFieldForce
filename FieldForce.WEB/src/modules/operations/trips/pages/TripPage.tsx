@@ -9,6 +9,7 @@ import {
   faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
 import PageHeaderSection from "../../../../common/components/PageHeaderSection";
+import { FormInput, FormSelect } from "../../../../common/components/Forms";
 import DataTable, { type ColumnDef } from "../../../../common/components/table/DataTable";
 import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
@@ -16,16 +17,45 @@ import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
 import { useAuth } from "../../../../common/hooks/useAuth";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
+import { calculateDistanceKM } from "../../../../common/utils/geoDistance";
 import { getTodayAttendance } from "../../attendance/services/AttendanceService";
+import { reverseGeocodeCoords } from "../../dayLog/services/DayLogService";
 import AddTrip from "../components/AddTrip";
 import { getTripVehicleTypes, tripEnd, tripList, tripStart } from "../services/TripService";
 import type { TripItem } from "../types/Trip.types";
 
 const DEFAULT_COLUMNS: ColumnDef<TripItem>[] = [
   { key: "vehicleTypeName", label: "Vehicle Type" },
-  { key: "startDateTime", label: "Start Time" },
-  { key: "endDateTime", label: "End Time" },
-  { key: "totalKm", label: "Total KM" },
+  {
+    key: "tripStartTime",
+    label: "Start Time",
+    render: (_val, row) => {
+      const r = row as Record<string, unknown>;
+      const dt = [r.tripStartDate ?? r.tripDate, r.tripStartTime ?? r.tripTime]
+        .filter((x) => String(x ?? "").trim() !== "")
+        .join(" ");
+      return dt || String(r.createDateTime ?? "") || "—";
+    },
+  },
+  {
+    key: "tripEndTime",
+    label: "End Time",
+    render: (_val, row) => {
+      const r = row as Record<string, unknown>;
+      const dt = [r.tripEndDate, r.tripEndTime]
+        .filter((x) => String(x ?? "").trim() !== "")
+        .join(" ");
+      return dt || String(r.tripCompletionDateTime ?? "") || "—";
+    },
+  },
+  {
+    key: "totalKM",
+    label: "Total KM",
+    render: (val, row) => {
+      const r = row as Record<string, unknown>;
+      return String(val ?? r.totalTripKM ?? r.actualKM ?? 0);
+    },
+  },
 ];
 
 function captureGpsCoords(): Promise<{ lat: number; lng: number; location: string }> {
@@ -35,10 +65,11 @@ function captureGpsCoords(): Promise<{ lat: number; lng: number; location: strin
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(6));
         const lng = Number(pos.coords.longitude.toFixed(6));
-        resolve({ lat, lng, location: `${lat}, ${lng}` });
+        const address = await reverseGeocodeCoords(lat, lng);
+        resolve({ lat, lng, location: address || `${lat}, ${lng}` });
       },
       (err) => {
         reject(new Error(err.message || "Unable to fetch GPS location. Please allow location permission."));
@@ -133,7 +164,7 @@ export default function TripPage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [userId]);
 
   const activeTrip = useMemo(() => {
@@ -211,6 +242,9 @@ export default function TripPage() {
     try {
       const coords = await captureGpsCoords();
       setGps(coords);
+      const startLat = Number(activeTrip.fromPlaceLatitude ?? activeTrip.startTripLatitude ?? 0);
+      const startLng = Number(activeTrip.fromPlaceLongitude ?? activeTrip.startTripLongitude ?? 0);
+      const totalTripKM = calculateDistanceKM(startLat, startLng, coords.lat, coords.lng);
       const res = await tripEnd({
         tripId: Number(activeTrip.tripId ?? 0),
         userId,
@@ -219,6 +253,7 @@ export default function TripPage() {
         endTripLongitude: coords.lng,
         endMeterReading: Number(endMeter || 0),
         endMeterReadingPhoto: endPhoto,
+        totalTripKM,
         remarks: endRemarks.trim(),
       });
       if (res?.success === true) {
@@ -243,7 +278,7 @@ export default function TripPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -272,7 +307,7 @@ export default function TripPage() {
       )}
 
       {/* Start Trip / End Trip Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-line dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-line dark:border-slate-800 p-2 shadow-sm space-y-2">
         {!activeTrip ? (
           <>
             <div className="flex items-center justify-between">
@@ -287,53 +322,42 @@ export default function TripPage() {
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-              <div className="md:col-span-3 space-y-1">
-                <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">
-                  From Place <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  readOnly
+              <div className="md:col-span-3">
+                <FormInput
+                  label="From Place"
+                  required
+                  disabled
                   value={gps.location || "Fetching GPS..."}
-                  className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[13px]"
+                  onChange={() => { }}
                 />
               </div>
 
-              <div className="md:col-span-3 space-y-1">
-                <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">
-                  Vehicle Type <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={vehicleTypeId}
-                  onChange={(e) => setVehicleTypeId(Number(e.target.value))}
-                  className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px]"
-                >
-                  <option value={0}>Select Vehicle Type</option>
-                  {vehicleTypes.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name}
-                    </option>
-                  ))}
-                </select>
+              <div className="md:col-span-3">
+                <FormSelect
+                  label="Vehicle Type"
+                  required
+                  value={vehicleTypeId || ""}
+                  onChange={(val) => setVehicleTypeId(Number(val) || 0)}
+                  options={vehicleTypes.map((v) => ({ label: v.name, value: v.id }))}
+                  placeholder="Select Vehicle Type"
+                />
               </div>
 
-              <div className="md:col-span-3 space-y-1">
-                <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">
-                  Start Meter Reading {!isMeterOptional && <span className="text-red-500">*</span>}
-                </label>
-                <input
+              <div className="md:col-span-3">
+                <FormInput
+                  label="Start Meter Reading"
                   type="number"
-                  min={0}
+                  required={!isMeterOptional}
                   value={startMeter}
-                  onChange={(e) => setStartMeter(e.target.value)}
+                  onChange={setStartMeter}
                   placeholder="0"
-                  className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px]"
                 />
               </div>
 
               <div className="md:col-span-3 space-y-1">
-                <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">
-                  Start Meter Photo {!isMeterOptional && <span className="text-red-500">*</span>}
+                <label className="text-[12px] font-semibold text-gray-700 dark:text-slate-300 flex items-center gap-1">
+                  <span>Start Meter Photo</span>
+                  {!isMeterOptional && <span className="text-red-500">*</span>}
                 </label>
                 <input
                   type="file"
@@ -342,7 +366,7 @@ export default function TripPage() {
                     const f = e.target.files?.[0];
                     if (f) void fileToBase64(f).then(setStartPhoto);
                   }}
-                  className="block w-full text-xs text-secondary-sub file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary"
+                  className="block w-full px-2 py-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-secondary-sub file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary"
                 />
               </div>
             </div>
@@ -365,27 +389,25 @@ export default function TripPage() {
                 Active Trip In Progress (Trip #{String(activeTrip.tripId)})
               </h3>
               <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold">
-                {String(activeTrip.vehicleTypeName ?? "")} · Started: {String(activeTrip.startDateTime ?? "")}
+                {String(activeTrip.vehicleTypeName ?? "")} Â· Started: {String(activeTrip.startDateTime ?? "")}
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-              <div className="md:col-span-3 space-y-1">
-                <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">
-                  End Meter Reading {!isMeterOptional && <span className="text-red-500">*</span>}
-                </label>
-                <input
+              <div className="md:col-span-3">
+                <FormInput
+                  label="End Meter Reading"
                   type="number"
-                  min={0}
+                  required={!isMeterOptional}
                   value={endMeter}
-                  onChange={(e) => setEndMeter(e.target.value)}
+                  onChange={setEndMeter}
                   placeholder="0"
-                  className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px]"
                 />
               </div>
 
               <div className="md:col-span-4 space-y-1">
-                <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">
-                  End Meter Photo {!isMeterOptional && <span className="text-red-500">*</span>}
+                <label className="text-[12px] font-semibold text-gray-700 dark:text-slate-300 flex items-center gap-1">
+                  <span>End Meter Photo</span>
+                  {!isMeterOptional && <span className="text-red-500">*</span>}
                 </label>
                 <input
                   type="file"
@@ -394,21 +416,17 @@ export default function TripPage() {
                     const f = e.target.files?.[0];
                     if (f) void fileToBase64(f).then(setEndPhoto);
                   }}
-                  className="block w-full text-xs text-secondary-sub file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary"
+                  className="block w-full px-2 py-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-secondary-sub file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary"
                 />
               </div>
 
-              <div className="md:col-span-5 space-y-1">
-                <label className="block text-[12px] font-semibold text-gray-700 dark:text-slate-300">
-                  Remarks
-                </label>
-                <input
-                  type="text"
+              <div className="md:col-span-5">
+                <FormInput
+                  label="Remarks"
                   maxLength={50}
                   value={endRemarks}
-                  onChange={(e) => setEndRemarks(e.target.value)}
+                  onChange={setEndRemarks}
                   placeholder="Enter remarks..."
-                  className="w-full px-3 py-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px]"
                 />
               </div>
             </div>
@@ -438,7 +456,7 @@ export default function TripPage() {
         onRowsPerPageChange={master.setPageSize}
         searchValue={master.searchString}
         onSearch={master.handleSearch}
-        onView={master.handleView}
+        onView={master.permissions.allowView ? master.handleView : undefined}
         onEdit={undefined}
         onDelete={undefined}
       />
@@ -451,6 +469,8 @@ export default function TripPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
       />
 

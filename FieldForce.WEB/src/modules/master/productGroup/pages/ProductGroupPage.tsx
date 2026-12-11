@@ -5,6 +5,7 @@ import DeleteModal from "../../../../common/components/table/DeleteModal";
 import ConfigureColumnsModal from "../../../../common/components/table/ConfigureColumnsModal";
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
 import AddProductGroup from "../components/AddProductGroup";
 import { productGroupDelete, productGroupList } from "../services/ProductGroupService";
@@ -16,12 +17,16 @@ const DEFAULT_COLUMNS: ColumnDef<ProductGroupItem>[] = [
 ];
 
 export default function ProductGroupPage() {
-  const listService = useCallback(() => productGroupList(), []);
+  const { SourceFormId, searchParams } = usePageParams();
+  const effectiveFormId =
+    searchParams.get("f") || searchParams.get("formId") ? SourceFormId : 234;
+
+  const listService = useCallback(() => productGroupList(effectiveFormId), [effectiveFormId]);
 
   const master = useMasterPage<ProductGroupItem>({
     defaultTitle: "ProductGroup",
     defaultSubtitle: "Organize products into hierarchical groups.",
-    formId: 234,
+    formId: effectiveFormId,
     listService,
     deleteService: (row) => productGroupDelete(Number(row.productGroupId ?? 0)),
     idField: "productGroupId",
@@ -34,7 +39,7 @@ export default function ProductGroupPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
@@ -70,7 +75,10 @@ export default function ProductGroupPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

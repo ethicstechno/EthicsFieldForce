@@ -4,10 +4,12 @@ import {
   faChevronDown,
   faChevronLeft,
   faChevronUp,
+  faPenToSquare,
   faSave,
   faSpinner,
 } from "@fortawesome/free-solid-svg-icons";
 import DynamicFormLayout from "./DynamicFormLayout";
+import { useDynamicFormTitle } from "../../hooks/usePageParams";
 import type { ControlSettingItem } from "../../../modules/settings/usecontrolsettings/types/ControlSetting.types";
 
 interface TransactionDocumentLayoutProps {
@@ -19,6 +21,8 @@ interface TransactionDocumentLayoutProps {
   loading: boolean;
   isViewMode: boolean;
   isEdit: boolean;
+  canEdit?: boolean;
+  onEdit?: () => void;
   addSettings: ControlSettingItem[];
   formData: Record<string, unknown>;
   onFieldChange: (name: string, value: unknown) => void;
@@ -54,6 +58,8 @@ export default function TransactionDocumentLayout({
   loading,
   isViewMode,
   isEdit,
+  canEdit = false,
+  onEdit,
   addSettings,
   formData,
   onFieldChange,
@@ -68,6 +74,7 @@ export default function TransactionDocumentLayout({
   fallbackBasicInfo,
   productSection,
 }: TransactionDocumentLayoutProps) {
+  const displayTitle = useDynamicFormTitle(title);
   const [headerExpanded, setHeaderExpanded] = useState(true);
   const [activeTab, setActiveTab] = useState<"basic" | "products" | "attachments">("basic");
 
@@ -94,9 +101,9 @@ export default function TransactionDocumentLayout({
     activeTab === "attachments" && !hasAttachmentFields ? "basic" : activeTab;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* Top Action Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-line dark:border-slate-800 px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-line dark:border-slate-800 p-2 shadow-sm flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -107,11 +114,22 @@ export default function TransactionDocumentLayout({
             <FontAwesomeIcon icon={faChevronLeft} />
           </button>
           <h1 className="text-base sm:text-lg font-bold text-secondary dark:text-white tracking-tight">
-            {title}
+            {displayTitle}
           </h1>
         </div>
 
         <div className="flex items-center gap-2">
+          {isViewMode && canEdit && onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition"
+              title="Edit"
+            >
+              <FontAwesomeIcon icon={faPenToSquare} />
+              <span>Edit</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onBack}
@@ -133,7 +151,7 @@ export default function TransactionDocumentLayout({
         </div>
       </div>
 
-      <form id={formId} onSubmit={onSubmit} className="space-y-3">
+      <form id={formId} onSubmit={onSubmit} className="space-y-2">
         {/* Unified Document Card: Summary + Header Details + Tabs + Content */}
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-line dark:border-slate-800 shadow-sm">
           <div className="px-4 py-2.5 bg-slate-50/70 dark:bg-slate-800/40 rounded-t-xl border-b border-line/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
@@ -214,26 +232,26 @@ export default function TransactionDocumentLayout({
           )}
 
           {/* Document Tabs (Basic Info | Product / Item | Attachments) */}
-          <div className="px-6 pt-2 border-b border-primary/80 dark:border-sky-500/70 flex items-end gap-2">
-            {(
-              [
-                { id: "basic", label: "Basic Info" },
-                { id: "products", label: "Product / Item", count: itemCount },
-                ...(hasAttachmentFields ? [{ id: "attachments", label: "Attachments" }] : []),
-              ] as Array<{ id: "basic" | "products" | "attachments"; label: string; count?: number }>
-            ).map((tab) => {
-              const isActive = currentTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`relative px-4 py-2 text-xs rounded-t-xl inline-flex items-center gap-1.5 transition ${
-                    isActive
-                      ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-white font-bold border-t border-l border-r border-primary/80 dark:border-sky-500/70 -mb-px pb-[9px] z-10"
+          <div className="border-b border-primary/80 dark:border-sky-500/70">
+            <div className="-mb-px px-3 sm:px-6 pt-2 flex items-end gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { id: "basic", label: "Basic Info" },
+                  { id: "products", label: "Product / Item", count: itemCount },
+                  ...(hasAttachmentFields ? [{ id: "attachments", label: "Attachments" }] : []),
+                ] as Array<{ id: "basic" | "products" | "attachments"; label: string; count?: number }>
+              ).map((tab) => {
+                const isActive = currentTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`relative shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 text-xs rounded-t-xl inline-flex items-center gap-1.5 transition ${isActive
+                      ? "bg-white dark:bg-slate-900 text-gray-900 dark:text-white font-bold border-t border-l border-r border-primary/80 dark:border-sky-500/70 pb-[9px] z-10"
                       : "bg-transparent text-gray-600 dark:text-slate-300 font-semibold border-t border-l border-r border-transparent hover:text-primary"
-                  }`}
-                >
+                      }`}
+                  >
                   {isActive && (
                     <>
                       <span
@@ -253,8 +271,9 @@ export default function TransactionDocumentLayout({
                     </span>
                   )}
                 </button>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           <div className="p-4">
@@ -271,7 +290,7 @@ export default function TransactionDocumentLayout({
                   sectionGridClass={
                     basicInfoSectionCount > 1
                       ? "grid grid-cols-1 lg:grid-cols-2 gap-4 items-start"
-                      : "space-y-4"
+                      : "space-y-2"
                   }
                 />
               ) : (

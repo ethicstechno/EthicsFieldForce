@@ -57,16 +57,16 @@ export default function TaskListWidget({
                 const mapped: TaskItem[] = (Array.isArray(rows) ? rows : []).map((r: any, idx: number) => {
                     const rawPriority = String(r.priority ?? r.Priority ?? "Medium").toLowerCase();
                     let priority: TaskItem["priority"] = "Medium";
-                    let priorityColor = "bg-amber-50 text-amber-600 border-amber-200";
+                    let priorityColor = "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-300 border-amber-200 dark:border-amber-800";
                     if (rawPriority.includes("urg")) {
                         priority = "Urgent";
-                        priorityColor = "bg-rose-50 text-rose-600 border-rose-200";
+                        priorityColor = "bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-800";
                     } else if (rawPriority.includes("high")) {
                         priority = "High";
-                        priorityColor = "bg-red-50 text-red-600 border-red-200";
+                        priorityColor = "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 border-red-200 dark:border-red-800";
                     } else if (rawPriority.includes("low")) {
                         priority = "Low";
-                        priorityColor = "bg-slate-50 text-slate-600 border-slate-200";
+                        priorityColor = "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700";
                     }
                     const doneVal = r.done ?? r.Done ?? r.isCompleted ?? r.IsCompleted;
                     return {
@@ -138,7 +138,7 @@ export default function TaskListWidget({
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             placeholder="Search tasks..."
-                            className="px-2 py-0.5 pl-6 text-[11px] rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none focus:bg-white w-28 md:w-36 transition-all"
+                            className="px-2 py-0.5 pl-6 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:bg-white dark:focus:bg-slate-900 w-28 md:w-36 transition-all"
                         />
                         <FontAwesomeIcon icon={faSearch} className="w-2.5 h-2.5 text-slate-400 absolute left-2 top-2" />
                     </div>
@@ -155,7 +155,7 @@ export default function TaskListWidget({
             className={className}
             bodyMaxHeight={height}
         >
-            <div className="w-full bg-white select-none p-1">
+            <div className="w-full bg-white dark:bg-slate-900 select-none p-1">
                 {tasks.length === 0 ? (
                     <div className="py-10 flex flex-col items-center justify-center text-center text-xs text-slate-400 dark:text-slate-500 font-semibold">
                         No data available
@@ -170,8 +170,8 @@ export default function TaskListWidget({
                                     key={task.id}
                                     onClick={() => toggleTask(task.id)}
                                     className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer ${task.done
-                                            ? "bg-slate-50/70 border-slate-200/60 opacity-80"
-                                            : "bg-white border-slate-200/90 shadow-xs hover:border-primary/40 hover:bg-slate-50/30"
+                                            ? "bg-slate-50/70 dark:bg-slate-800/50 border-slate-200/60 dark:border-slate-700/60 opacity-80"
+                                            : "bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 shadow-xs hover:border-primary/40 hover:bg-slate-50/30 dark:hover:bg-slate-800/70"
                                         }`}
                                 >
                                     <div className="flex items-center gap-2.5 min-w-0">
@@ -183,7 +183,7 @@ export default function TaskListWidget({
                                             className="w-4 h-4 rounded text-primary focus:ring-0 cursor-pointer"
                                         />
                                         <span
-                                            className={`text-xs font-medium truncate ${task.done ? "line-through text-slate-400" : "text-slate-800"
+                                            className={`text-xs font-medium truncate ${task.done ? "line-through text-slate-400" : "text-slate-800 dark:text-slate-200"
                                                 }`}
                                         >
                                             {task.text}
@@ -194,7 +194,7 @@ export default function TaskListWidget({
                                             {task.priority}
                                         </span>
                                         <span className="text-[10px] text-slate-400 font-medium">{task.due}</span>
-                                        <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-[9px] font-bold flex items-center justify-center">
+                                        <span className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[9px] font-bold flex items-center justify-center">
                                             {task.owner}
                                         </span>
                                     </div>

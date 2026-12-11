@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.ASPAPIController;
 using FieldForceWeb.Model.Transaction;
 using FieldForceWeb.Repository.ServiceContracts.ASPAPIController;
@@ -52,6 +52,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pEndDate", ordergetlistget.ToDate.ToDateYYYYMMDD());
                 parameter.AddParam("@pOrderStatus", ordergetlistget.OrderStatus);
                 parameter.AddParam("@pIsFromApproval", (ordergetlistget.IsFromApproval == null ? 0 : ordergetlistget.IsFromApproval));
+                parameter.AddParam("@pSourceFormId", ordergetlistget.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtOrderDetails, parameter);
                 return dtOrderDetails.ConvertToList<Order>();
             }
@@ -168,6 +169,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pTermsAndCondition", Order.TermsAndCondition);             
                 parameter.AddParam("@pUserId", Order.UserId, DbType.Int64);
                 parameter.AddParam("@pParameterString", Order.ParameterString);
+                parameter.AddParam("@pSourceFormId", Order.SourceFormId > 0 ? Order.SourceFormId : 214, DbType.Int64);
                 parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);
 
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);

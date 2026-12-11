@@ -6,6 +6,7 @@ import ConfigureColumnsModal from "../../../../common/components/table/Configure
 import { ToastContainer } from "../../../../common/components/Toast";
 import { useMasterPage } from "../../../../common/hooks/useMasterPage";
 import { useAuth } from "../../../../common/hooks/useAuth";
+import { usePageParams } from "../../../../common/hooks/usePageParams";
 import { buildColumnsFromControlSettings } from "../../../../common/utils/controlSettingColumnUtils";
 import AddUsers from "../components/AddUsers";
 import { usersList } from "../services/UsersService";
@@ -24,15 +25,17 @@ const DEFAULT_COLUMNS: ColumnDef<UsersItem>[] = [
 export default function UsersPage() {
   const { user } = useAuth();
   const userId = Number((user as Record<string, unknown> | null)?.userID ?? (user as Record<string, unknown> | null)?.userId ?? 0);
+  const { formId: paramFormId } = usePageParams();
+  const effectiveFormId = paramFormId || 11;
 
-  const listService = useCallback(() => usersList(userId), [userId]);
+  const listService = useCallback(() => usersList(userId, effectiveFormId), [userId, effectiveFormId]);
 
   const master = useMasterPage<UsersItem>({
     defaultTitle: "Users",
     defaultSubtitle: "Manage field force users, credentials, and reporting hierarchy.",
-    formId: 11,
+    formId: effectiveFormId,
     listService,
-    
+
     idField: "userId",
     nameField: "userName",
   });
@@ -43,12 +46,12 @@ export default function UsersPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
-        showAdd={true}
-        onAdd={master.handleAdd}
+        showAdd={master.permissions.allowAdd}
+        onAdd={master.permissions.allowAdd ? master.handleAdd : undefined}
         onRefresh={() => void master.refresh()}
         showConfigure={true}
         onConfigure={master.openConfigure}
@@ -66,8 +69,8 @@ export default function UsersPage() {
         onRowsPerPageChange={master.setPageSize}
         searchValue={master.searchString}
         onSearch={master.handleSearch}
-        onView={master.handleView}
-        onEdit={master.handleEdit}
+        onView={master.permissions.allowView ? master.handleView : undefined}
+        onEdit={master.permissions.allowEdit ? master.handleEdit : undefined}
         onDelete={undefined}
       />
 
@@ -79,7 +82,10 @@ export default function UsersPage() {
         onSaveSuccess={master.handleSaveSuccess}
         onSaveError={master.handleSaveError}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
+        sourceFormId={effectiveFormId}
       />
 
       <ConfigureColumnsModal

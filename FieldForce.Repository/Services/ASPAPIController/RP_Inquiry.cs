@@ -1,4 +1,4 @@
-﻿using FieldForceWeb.Helper;
+using FieldForceWeb.Helper;
 using FieldForceWeb.Model.ASPAPIController;
 using FieldForceWeb.Repository.ServiceContracts.ASPAPIController;
 using System;
@@ -55,6 +55,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 {
                     parameter.AddParam("@pEndDate", inquirygetlistget.ToDate.ToDateYYYYMMDD());
                 }
+                parameter.AddParam("@pSourceFormId", inquirygetlistget.SourceFormId, DbType.Int64);
                 context.FillDataTable(connectionString, dtInquiryDetails, parameter);
                 return dtInquiryDetails.ConvertToList<Inquiry>();
             }
@@ -138,6 +139,7 @@ namespace FieldForceWeb.Repository.Services.ASPAPIController
                 parameter.AddParam("@pUserId", Inquiry.UserId, DbType.Int64);
                 parameter.AddParam("@pParameterString", Inquiry.ParameterString);
                 parameter.AddParam("@pArchitectName", Inquiry.ArchitectName);
+                parameter.AddParam("@pSourceFormId", Inquiry.SourceFormId > 0 ? Inquiry.SourceFormId : 212, DbType.Int64);
                 parameter.AddParam("@pReturnValue", 0, DbType.Int64, ParameterDirection.Output);
 
                 ArrayList arrayList = context.ExecuteNonQuery(connectionString, parameter);

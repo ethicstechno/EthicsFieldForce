@@ -1,5 +1,5 @@
 import { apiRequest } from "../httpClient";
-import { API_CONFIG } from "../../common/config/api.config";
+import { API_ENDPOINTS } from "../../common/config/api.config";
 
 export interface LoginPayload {
   userEmailId: string;
@@ -15,7 +15,7 @@ export interface ApiStatusResponse<T = unknown> {
 
 export const authService = {
   login: (payload: LoginPayload) =>
-    apiRequest<ApiStatusResponse>(`${API_CONFIG.apiPrefix}/user/login`, {
+    apiRequest<ApiStatusResponse>(API_ENDPOINTS.AUTH_LOGIN, {
       method: "POST",
       body: payload,
       skipAuth: true,

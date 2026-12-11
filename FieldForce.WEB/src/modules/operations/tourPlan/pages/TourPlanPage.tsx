@@ -41,9 +41,18 @@ export default function TourPlanPage() {
     [currentMonth]
   );
 
+  const tableFromDate = useMemo(() => {
+    const d = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+    d.setDate(d.getDate() - 60);
+    return fmtYyyyMmDd(d);
+  }, [currentMonth]);
+
   const listService = useCallback(
-    () => tourPlanList(userId, monthFromDate, monthToDate),
-    [userId, monthFromDate, monthToDate]
+    () =>
+      viewMode === "table"
+        ? tourPlanList(userId, tableFromDate, monthToDate)
+        : tourPlanList(userId, monthFromDate, monthToDate),
+    [userId, viewMode, tableFromDate, monthFromDate, monthToDate]
   );
 
   const master = useMasterPage<TourPlanItem>({
@@ -56,9 +65,32 @@ export default function TourPlanPage() {
     nameField: "accountName",
   });
 
+  const filteredTableRows = useMemo(() => {
+    const q = master.searchString.trim().toLowerCase();
+    return master.allData.filter((row) => {
+      const hasPlan =
+        Number(row.tourPlanId ?? 0) > 0 ||
+        Boolean(
+          String(row.purpose ?? "").trim() ||
+          String(row.accountName ?? "").trim() ||
+          String(row.cityStateCountry ?? "").trim()
+        );
+      if (!hasPlan) return false;
+      if (!q) return true;
+      return Object.values(row).some((v) =>
+        String(v ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [master.allData, master.searchString]);
+
+  const paginatedTableRows = useMemo(() => {
+    const start = (master.currentPage - 1) * master.pageSize;
+    return filteredTableRows.slice(start, start + master.pageSize);
+  }, [filteredTableRows, master.currentPage, master.pageSize]);
+
   const columns = useMemo(
-    () => buildColumnsFromControlSettings<TourPlanItem>(master.listSettings, DEFAULT_COLUMNS, master.data),
-    [master.listSettings, master.data]
+    () => buildColumnsFromControlSettings<TourPlanItem>(master.listSettings, DEFAULT_COLUMNS, paginatedTableRows),
+    [master.listSettings, paginatedTableRows]
   );
 
   const handleOpenAddForDate = (yyyyMmDd: string) => {
@@ -67,15 +99,19 @@ export default function TourPlanPage() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <PageHeaderSection
         title={master.pageTitle}
         subtitle={master.pageSubtitle}
-        showAdd={true}
-        onAdd={() => {
-          setSelectedPlanDate("");
-          master.handleAdd();
-        }}
+        showAdd={master.permissions.allowAdd}
+        onAdd={
+          master.permissions.allowAdd
+            ? () => {
+                setSelectedPlanDate("");
+                master.handleAdd();
+              }
+            : undefined
+        }
         onRefresh={() => void master.refresh()}
         showConfigure={true}
         onConfigure={master.openConfigure}
@@ -88,11 +124,10 @@ export default function TourPlanPage() {
           <button
             type="button"
             onClick={() => setViewMode("calendar")}
-            className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-              viewMode === "calendar"
+            className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition ${viewMode === "calendar"
                 ? "bg-primary text-white"
                 : "text-gray-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-            }`}
+              }`}
           >
             <FontAwesomeIcon icon={faCalendarAlt} />
             Calendar
@@ -100,11 +135,10 @@ export default function TourPlanPage() {
           <button
             type="button"
             onClick={() => setViewMode("table")}
-            className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-              viewMode === "table"
+            className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition ${viewMode === "table"
                 ? "bg-primary text-white"
                 : "text-gray-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-            }`}
+              }`}
           >
             <FontAwesomeIcon icon={faTableList} />
             Table
@@ -118,27 +152,36 @@ export default function TourPlanPage() {
           onMonthChange={setCurrentMonth}
           events={master.allData}
           loading={master.loading}
-          onSelectDate={handleOpenAddForDate}
-          onSelectEvent={(item) => {
-            setSelectedPlanDate("");
-            master.handleEdit(item);
-          }}
+          onSelectDate={master.permissions.allowAdd ? handleOpenAddForDate : () => {}}
+          onSelectEvent={
+            master.permissions.allowEdit
+              ? (item) => {
+                  setSelectedPlanDate("");
+                  master.handleEdit(item);
+                }
+              : master.permissions.allowView
+              ? (item) => {
+                  setSelectedPlanDate("");
+                  master.handleView(item);
+                }
+              : () => {}
+          }
         />
       ) : (
         <DataTable
           columns={columns}
-          data={master.data}
+          data={paginatedTableRows}
           loading={master.loading}
-          totalItems={master.totalCount}
+          totalItems={filteredTableRows.length}
           currentPage={master.currentPage}
           rowsPerPage={master.pageSize}
           onPageChange={master.setCurrentPage}
           onRowsPerPageChange={master.setPageSize}
           searchValue={master.searchString}
           onSearch={master.handleSearch}
-          onView={master.handleView}
-          onEdit={master.handleEdit}
-          onDelete={master.setDeleteTarget}
+          onView={master.permissions.allowView ? master.handleView : undefined}
+          onEdit={master.permissions.allowEdit ? master.handleEdit : undefined}
+          onDelete={master.permissions.allowDelete ? master.setDeleteTarget : undefined}
         />
       )}
 
@@ -155,6 +198,8 @@ export default function TourPlanPage() {
           master.setDeleteTarget(row as TourPlanItem);
         }}
         isViewMode={master.isViewMode}
+        canEdit={master.permissions.allowEdit}
+        onSwitchToEdit={master.switchToEdit}
         addSettings={master.addSettings}
       />
 

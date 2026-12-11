@@ -41,7 +41,7 @@ import GanttChartWidget from "../components/GanttChartWidget";
 import EmbeddedReportWidget from "../components/EmbeddedReportWidget";
 import TaskListWidget from "../components/TaskListWidget";
 import KpiGroupWidget from "../components/KpiGroupWidget";
-const ReportTemplatePage = (_props: Record<string, unknown>) => null;
+import ReportTemplateWidget from "../components/ReportTemplateWidget";
 import DashboardTopSection from "../../../common/components/DashboardTopSection";
 import CustomizeWidgetsModal from "../components/CustomizeWidgetsModal";
 import DashboardSettingsView from "../components/DashboardSettingsView";
@@ -49,6 +49,7 @@ import LazyWidgetWrapper from "../components/LazyWidgetWrapper";
 import type { DashboardConfiguration, DashboardComponentFilter } from "../types/DashboardConfig.types";
 import { getDashboardLayout, getDashboardComponentFilters } from "../services/DashboardService";
 import { useMenu } from "../../../menucontext";
+import { resolveMenuPath } from "../../../common/utils/menuRouteMap";
 import { useAuth } from "../../../common/hooks/useAuth";
 import DataTableFilter from "../../../common/components/table/DataTableFilter";
 import { useDropdownOptions } from "../../../common/hooks/useDropdownOptions";
@@ -76,7 +77,7 @@ const getWidgetComponent = (
   if (typeId === 16) return WorldMapWidget;
   if (typeId === 17) return EmbeddedReportWidget;
   if (typeId === 18) return KpiGroupWidget;
-  if (typeId === 19) return ReportTemplatePage;
+  if (typeId === 19) return ReportTemplateWidget;
   if (typeId === 20) return DashboardInfoCard;
 
   // 2. Name-based heuristics fallback
@@ -133,58 +134,58 @@ const getStatGridClass = (count: number) => {
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-4 px-2 w-full animate-pulse">
+    <div className="space-y-2 px-2 w-full animate-pulse">
       {/* Stat Cards Skeleton Row */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-2 w-full">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="flex flex-col p-3 rounded-2xl border border-gray-100 bg-gray-50/50 min-h-[110px]">
-            <div className="w-9 h-9 rounded-full bg-gray-200/60 mb-2" />
-            <div className="w-16 h-3 bg-gray-200/60 rounded mb-4" />
-            <div className="w-12 h-6 bg-gray-200/80 rounded mt-auto" />
+          <div key={i} className="flex flex-col p-3 rounded-2xl border border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/70 min-h-[110px]">
+            <div className="w-9 h-9 rounded-full bg-gray-200/60 dark:bg-slate-800 mb-2" />
+            <div className="w-16 h-3 bg-gray-200/60 dark:bg-slate-800 rounded mb-4" />
+            <div className="w-12 h-6 bg-gray-200/80 dark:bg-slate-700 rounded mt-auto" />
           </div>
         ))}
       </div>
 
       {/* Charts Skeleton Row 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-        <div className="lg:col-span-6 border border-gray-100 rounded-3xl p-4 bg-white min-h-[240px] flex flex-col justify-between">
+        <div className="lg:col-span-6 border border-gray-100 dark:border-slate-800 rounded-3xl p-2 bg-white dark:bg-slate-900 min-h-[240px] flex flex-col justify-between">
           <div>
-            <div className="w-24 h-4 bg-gray-200 rounded mb-2" />
-            <div className="w-32 h-3 bg-gray-100 rounded" />
+            <div className="w-24 h-4 bg-gray-200 dark:bg-slate-800 rounded mb-2" />
+            <div className="w-32 h-3 bg-gray-100 dark:bg-slate-800/70 rounded" />
           </div>
-          <div className="w-full h-32 bg-gray-50 rounded-xl mt-4" />
+          <div className="w-full h-32 bg-gray-50 dark:bg-slate-800/50 rounded-xl mt-4" />
         </div>
-        <div className="lg:col-span-3 border border-gray-100 rounded-3xl p-4 bg-white min-h-[240px] flex flex-col justify-between">
+        <div className="lg:col-span-3 border border-gray-100 dark:border-slate-800 rounded-3xl p-2 bg-white dark:bg-slate-900 min-h-[240px] flex flex-col justify-between">
           <div>
-            <div className="w-24 h-4 bg-gray-200 rounded mb-2" />
-            <div className="w-32 h-3 bg-gray-100 rounded" />
+            <div className="w-24 h-4 bg-gray-200 dark:bg-slate-800 rounded mb-2" />
+            <div className="w-32 h-3 bg-gray-100 dark:bg-slate-800/70 rounded" />
           </div>
-          <div className="w-full h-32 bg-gray-50 rounded-xl mt-4" />
+          <div className="w-full h-32 bg-gray-50 dark:bg-slate-800/50 rounded-xl mt-4" />
         </div>
-        <div className="lg:col-span-3 border border-gray-100 rounded-3xl p-4 bg-white min-h-[240px] flex flex-col justify-between">
+        <div className="lg:col-span-3 border border-gray-100 dark:border-slate-800 rounded-3xl p-2 bg-white dark:bg-slate-900 min-h-[240px] flex flex-col justify-between">
           <div>
-            <div className="w-24 h-4 bg-gray-200 rounded mb-2" />
-            <div className="w-32 h-3 bg-gray-100 rounded" />
+            <div className="w-24 h-4 bg-gray-200 dark:bg-slate-800 rounded mb-2" />
+            <div className="w-32 h-3 bg-gray-100 dark:bg-slate-800/70 rounded" />
           </div>
-          <div className="w-full h-32 bg-gray-50 rounded-xl mt-4" />
+          <div className="w-full h-32 bg-gray-50 dark:bg-slate-800/50 rounded-xl mt-4" />
         </div>
       </div>
 
       {/* Charts Skeleton Row 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-        <div className="lg:col-span-8 border border-gray-100 rounded-3xl p-4 bg-white min-h-[240px] flex flex-col justify-between">
+        <div className="lg:col-span-8 border border-gray-100 dark:border-slate-800 rounded-3xl p-2 bg-white dark:bg-slate-900 min-h-[240px] flex flex-col justify-between">
           <div>
-            <div className="w-24 h-4 bg-gray-200 rounded mb-2" />
-            <div className="w-32 h-3 bg-gray-100 rounded" />
+            <div className="w-24 h-4 bg-gray-200 dark:bg-slate-800 rounded mb-2" />
+            <div className="w-32 h-3 bg-gray-100 dark:bg-slate-800/70 rounded" />
           </div>
-          <div className="w-full h-32 bg-gray-50 rounded-xl mt-4" />
+          <div className="w-full h-32 bg-gray-50 dark:bg-slate-800/50 rounded-xl mt-4" />
         </div>
-        <div className="lg:col-span-4 border border-gray-100 rounded-3xl p-4 bg-white min-h-[240px] flex flex-col justify-between">
+        <div className="lg:col-span-4 border border-gray-100 dark:border-slate-800 rounded-3xl p-2 bg-white dark:bg-slate-900 min-h-[240px] flex flex-col justify-between">
           <div>
-            <div className="w-24 h-4 bg-gray-200 rounded mb-2" />
-            <div className="w-32 h-3 bg-gray-100 rounded" />
+            <div className="w-24 h-4 bg-gray-200 dark:bg-slate-800 rounded mb-2" />
+            <div className="w-32 h-3 bg-gray-100 dark:bg-slate-800/70 rounded" />
           </div>
-          <div className="w-full h-32 bg-gray-50 rounded-xl mt-4" />
+          <div className="w-full h-32 bg-gray-50 dark:bg-slate-800/50 rounded-xl mt-4" />
         </div>
       </div>
     </div>
@@ -193,22 +194,28 @@ function DashboardSkeleton() {
 
 // --- Dashboard Page -----------------------------------------------------------
 
-export default function DashboardPage() {
+export default function DashboardPage({ allowDefaultFallback = true }: { allowDefaultFallback?: boolean } = {}) {
   const location = useLocation();
   const { user } = useAuth();
 
   const { menuItems } = useMenu();
 
   const currentMenu = useMemo(() => {
-    for (const item of menuItems) {
-      if (item.navigationUrl === location.pathname) return item;
-      const subs = (item as any).subItems || item.children;
-      if (subs) {
-        const found = subs.find((sub: any) => sub.navigationUrl === location.pathname);
-        if (found) return found;
+    const target = location.pathname.toLowerCase();
+    const findMatch = (nodes: any[]): any => {
+      for (const item of nodes) {
+        const subs = item.subItems || item.children;
+        if (Array.isArray(subs) && subs.length > 0) {
+          const foundInSub = findMatch(subs);
+          if (foundInSub) return foundInSub;
+        }
+        const navUrl = String(item.navigationUrl || "").trim().toLowerCase();
+        if (navUrl && navUrl === target) return item;
+        if (resolveMenuPath(item).split("?")[0].toLowerCase() === target) return item;
       }
-    }
-    return null;
+      return null;
+    };
+    return findMatch(menuItems);
   }, [menuItems, location.pathname]);
 
   const defaultTitle = (currentMenu as any)?.menuCaption || (currentMenu as any)?.menuText || "Dashboard";
@@ -957,7 +964,7 @@ export default function DashboardPage() {
   const fetchLayout = useCallback(async (bypassCache = true) => {
     setLoadingLayout(true);
     try {
-      const response = await getDashboardLayout(
+      let response = await getDashboardLayout(
         1,
         0,
         undefined,
@@ -970,6 +977,25 @@ export default function DashboardPage() {
         undefined,
         bypassCache
       );
+      if (
+        allowDefaultFallback &&
+        (!response || response.code !== 200 || !Array.isArray(response.data?.data) || response.data.data.length === 0) &&
+        formId !== 101
+      ) {
+        response = await getDashboardLayout(
+          1,
+          0,
+          undefined,
+          101,
+          Number(user?.userMasterId ?? user?.userID ?? user?.userId ?? 0),
+          Number(user?.userRoleId ?? user?.roleId ?? 0),
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          bypassCache
+        );
+      }
       if (response && response.code === 200 && response.data) {
         const rawList = (response.data.data || []) as any[];
         const seenIds = new Set<number>();

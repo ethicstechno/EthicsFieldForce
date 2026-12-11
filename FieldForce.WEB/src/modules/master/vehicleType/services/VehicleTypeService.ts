@@ -1,12 +1,14 @@
 import { apiRequest } from "../../../../api/httpClient";
-import { API_CONFIG } from "../../../../common/config/api.config";
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 import type { ApiStatusResponse } from "../../../../api/services/authService";
 import type { VehicleTypeItem, VehicleTypeRequest } from "../types/VehicleType.types";
 
-const BASE = `${API_CONFIG.apiPrefix}/VehicleType`;
+const BASE = API_ENDPOINTS.MASTER_VEHICLE_TYPE;
 
-export const vehicleTypeList = () =>
-  apiRequest<ApiStatusResponse<VehicleTypeItem[]>>(`${BASE}/get`);
+export const vehicleTypeList = (sourceFormId = 0) =>
+  apiRequest<ApiStatusResponse<VehicleTypeItem[]>>(
+    `${BASE}/get${sourceFormId > 0 ? `?sourceFormId=${sourceFormId}` : ""}`
+  );
 
 export const vehicleTypeGetById = (id: number) =>
   apiRequest<ApiStatusResponse<VehicleTypeItem>>(`${BASE}/view/${id}`);

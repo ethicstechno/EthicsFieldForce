@@ -1,11 +1,13 @@
 import { apiRequest } from "../../../../api/httpClient";
-import { API_CONFIG } from "../../../../common/config/api.config";
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 import type { ApiStatusResponse } from "../../../../api/services/authService";
 
-const BASE = `${API_CONFIG.apiPrefix}/CityCategory`;
+const BASE = API_ENDPOINTS.MASTER_CITY_CATEGORY;
 
-export const cityCategoryList = () =>
-  apiRequest<ApiStatusResponse<unknown[]>>(`${BASE}/get`);
+export const cityCategoryList = (sourceFormId = 0) =>
+  apiRequest<ApiStatusResponse<unknown[]>>(
+    `${BASE}/get${sourceFormId > 0 ? `?sourceFormId=${sourceFormId}` : ""}`
+  );
 
 export const cityCategoryGetById = (id: number) =>
   apiRequest<ApiStatusResponse<Record<string, unknown>>>(`${BASE}/view/${id}`);

@@ -1,5 +1,5 @@
 import { apiRequest } from "../../../../api/httpClient";
-import { API_CONFIG } from "../../../../common/config/api.config";
+import { API_ENDPOINTS } from "../../../../common/config/api.config";
 import type { ApiStatusResponse } from "../../../../api/services/authService";
 import type {
   DealerOrderItem,
@@ -9,7 +9,7 @@ import type {
   ShippingAddressItem,
 } from "../types/DealerOrder.types";
 
-const BASE = `${API_CONFIG.apiPrefix}/DealerOrder`;
+const BASE = API_ENDPOINTS.DEALER_ORDER_BASE;
 
 export const getDealerDefaultSettings = (formId = 214) =>
   apiRequest<ApiStatusResponse<DefaultOrderSettings[] | DefaultOrderSettings>>(
@@ -17,7 +17,7 @@ export const getDealerDefaultSettings = (formId = 214) =>
   );
 
 export const getDealerProducts = (userId: number, pageNo: number, parameterString = "") =>
-  apiRequest<DealerProductItem[]>("/api/Order/GetProductListPageNoWise", {
+  apiRequest<DealerProductItem[]>(API_ENDPOINTS.ORDER_PRODUCT_LIST_PAGED, {
     method: "POST",
     body: {
       productId: 0,
@@ -28,19 +28,19 @@ export const getDealerProducts = (userId: number, pageNo: number, parameterStrin
   });
 
 export const getProductFilterDropdowns = (userId: number) =>
-  apiRequest<Record<string, unknown>>("/api/DropDown/GetProductSearchListGet", {
+  apiRequest<Record<string, unknown>>(API_ENDPOINTS.LOOKUP_PRODUCT_SEARCH, {
     method: "POST",
     body: { userId, parameterString: "" },
   });
 
 export const getShippingAddresses = (accountMasterId: number) =>
-  apiRequest<ShippingAddressItem[]>("/api/AccountMaster/ShippingAddressGet", {
+  apiRequest<ShippingAddressItem[]>(API_ENDPOINTS.SHIPPING_ADDRESS_GET, {
     method: "POST",
     body: { accountMasterId },
   });
 
 export const saveDealerOrder = (payload: Record<string, unknown>) =>
-  apiRequest<Record<string, unknown>>("/api/Order/OrderInsertUpdate", {
+  apiRequest<Record<string, unknown>>(API_ENDPOINTS.ORDER_SAVE, {
     method: "POST",
     body: payload,
   });
@@ -51,7 +51,7 @@ export const getDealerOrderList = (params: {
   toDate: string;
   orderStatus?: number;
 }) =>
-  apiRequest<DealerOrderItem[]>("/api/Order/GetOrderList", {
+  apiRequest<DealerOrderItem[]>(API_ENDPOINTS.ORDER_LIST, {
     method: "POST",
     body: {
       orderId: 0,
